@@ -565,38 +565,59 @@ def span_slots(split: str) -> dict:
     if not (out / "pretrend.parquet").exists():
         return {}
     ev = event_numbers(f"{split}_span")
+    f3 = lambda v: f"{v:+.3f}".replace("-", "\u2212")   # per-token effects are ~0.01 nats: two decimals would read as zero
+    rng = lambda lo, hi: f"{f3(lo)} to {f3(hi)}"
     m, lo, hi, n = ev["did"]
     pt = ev["pretrend"]
-    ci = f"{f2(lo)} to {f2(hi)}"
-    a = {"A_SPAN_DID": f2(m), "A_SPAN_CI": ci, "A_SPAN_N": f"{n:,}", "A_SPAN_K0": f2(ev["k0"][0]),
-         "A_SPAN_K0_CI": f"{f2(ev['k0'][1])} to {f2(ev['k0'][2])}", "A_SPAN_PRE": f2(pt[0]),
-         "A_SPAN_PRE_CI": f"{f2(pt[1])} to {f2(pt[2])}", "A_SPAN_MDE": f"{ev['mde']:.3f}"}
-    if ev.get("placebo"):
-        pl = ev["placebo"]
-        a.update(A_SPAN_PLAC=f2(pl[0]), A_SPAN_PLAC_CI=f"{f2(pl[1])} to {f2(pl[2])}")
-    seen = lo > 0 and not pt[3]
-    a["SPAN_RESULT"] = (
-        "**Positive control: does the design see memorisation where it acts?** As an exploratory check "
-        "(Appendix A), we rerun the frozen event study on the mean per-token log-probability of each passage's "
-        "copied 13-word window, the text actually present in the training batch, which is how Lesci et al. (2024) "
-        f"measure memorisation. Over the same nine checkpoints it changes by {f2(m)} nats per token ({ci}, n = {n}; "
-        f"first post-read checkpoint {a['A_SPAN_K0']}, {a['A_SPAN_K0_CI']}), with pre-trend {a['A_SPAN_PRE']} "
-        f"({a['A_SPAN_PRE_CI']})" + (f" and placebo {a['A_SPAN_PLAC']} ({a['A_SPAN_PLAC_CI']})" if ev.get("placebo") else "")
-        + ". " + ("The design therefore detects reading where memorisation acts: the copied text becomes more likely, "
-                  "but the gain does not reach the answer word that the benchmark scores (Figure 1b)." if seen else
-                  ("The copied text itself shows no lasting rise either, so at this dose and checkpoint spacing the model "
-                   "retains no detectable trace of the read (Figure 1b)." if lo <= 0 <= hi else
-                   "The copied text becomes slightly less likely after the read, so the model retains no gain from it "
-                   "(Figure 1b).")))
-    a["SPAN_ABSTRACT"] = (f"The same design does detect a rise of {f2(m)} nats per token ({ci}) in the copied text itself: "
-                          "reading leaves a trace that does not reach the scored answer." if seen else
-                          f"Even the copied text itself shows no lasting rise ({f2(m)} nats per token, {ci}).")
-    a["SPAN_CONTRIB"] = ("A positive control shows the design detects memorisation of the copied text itself."
-                         if seen else "A positive control finds no lasting trace even in the copied text itself.")
-    a["SPAN_DISCUSS"] = ("The positive control locates the gap: the copied text becomes more likely after the read, "
-                         "the answer does not, so memorisation of the passage is not converted into benchmark lift."
-                         if seen else "The positive control agrees: even the copied text shows no lasting gain, so the "
-                         "read is forgotten by the next checkpoint rather than stored and left unused.")
+    pl = ev.get("placebo")
+    ci = rng(lo, hi)
+    a = {"A_SPAN_DID": f3(m), "A_SPAN_CI": ci, "A_SPAN_N": f"{n:,}", "A_SPAN_K0": f3(ev["k0"][0]),
+         "A_SPAN_K0_CI": rng(ev["k0"][1], ev["k0"][2]), "A_SPAN_PRE": f3(pt[0]),
+         "A_SPAN_PRE_CI": rng(pt[1], pt[2]), "A_SPAN_MDE": f"{ev['mde']:.3f}"}
+    if pl:
+        a.update(A_SPAN_PLAC=f3(pl[0]), A_SPAN_PLAC_CI=rng(pl[1], pl[2]), A_SPAN_PLAC_N=f"{pl[3]:,}")
+    plac_bad = bool(pl) and (pl[1] > 0 or pl[2] < 0)
+    checks_ok = not pt[3] and not plac_bad
+    seen = lo > 0 and checks_ok
+    head = ("**Positive control: can the design see memorisation where it acts?** As an exploratory check "
+            "(Appendix A), we rerun the frozen event study on the mean per-token log-probability of each passage's "
+            "copied 13-word window, the text actually present in the training batch, which is how Lesci et al. (2024) "
+            f"measure memorisation. Over the same nine checkpoints it changes by {f3(m)} nats per token ({ci}, n = {n}; "
+            f"first post-read checkpoint {a['A_SPAN_K0']}, {a['A_SPAN_K0_CI']}). ")
+    if checks_ok:
+        head += (f"The pre-trend is {a['A_SPAN_PRE']} ({a['A_SPAN_PRE_CI']})"
+                 + (f" and the placebo {a['A_SPAN_PLAC']} ({a['A_SPAN_PLAC_CI']})" if pl else "") + ". ")
+        head += ("The design therefore detects reading where memorisation acts: the copied text becomes more likely, "
+                 "but the gain does not reach the answer word that the benchmark scores (Figure 1b)." if seen else
+                 "The copied text itself shows no lasting rise either, so at this dose and checkpoint spacing the model "
+                 "retains no detectable trace of the read (Figure 1b).")
+    else:
+        fails = (["pre-trend " + f"{a['A_SPAN_PRE']}, {a['A_SPAN_PRE_CI']}"] if pt[3] else []) + \
+                ([f"placebo {a['A_SPAN_PLAC']}, {a['A_SPAN_PLAC_CI']}, n = {a['A_SPAN_PLAC_N']}"] if plac_bad else [])
+        head += ("Unlike the answer word, this outcome fails the design's own checks ("
+                 + "; ".join(fails) + "): passages drift by about 0.01 nats per token with no read at all. "
+                 "We therefore read it descriptively, not causally. The copied text shows no lasting rise larger than "
+                 "that drift, and the control cannot tell a forgotten read from a trace too small to see (Figure 1b).")
+    a["SPAN_RESULT"] = head
+    if seen:
+        a["SPAN_ABSTRACT"] = (f"The same design does detect a rise of {f3(m)} nats per token ({ci}) in the copied text itself: "
+                              "reading leaves a trace that does not reach the scored answer.")
+        a["SPAN_CONTRIB"] = "A positive control shows the design detects memorisation of the copied text itself."
+        a["SPAN_DISCUSS"] = ("The positive control locates the gap: the copied text becomes more likely after the read, "
+                             "the answer does not, so memorisation of the passage is not converted into benchmark lift.")
+    elif checks_ok:
+        a["SPAN_ABSTRACT"] = f"Even the copied text itself shows no lasting rise ({f3(m)} nats per token, {ci})."
+        a["SPAN_CONTRIB"] = "A positive control finds no lasting trace even in the copied text itself."
+        a["SPAN_DISCUSS"] = ("The positive control agrees: even the copied text shows no lasting gain, so the "
+                             "read is forgotten by the next checkpoint rather than stored and left unused.")
+    else:
+        a["SPAN_ABSTRACT"] = (f"An exploratory positive control on the copied text itself also shows no lasting rise ({f3(m)} "
+                              f"nats per token, {ci}), but its pre-trend and placebo checks fail, so it is read descriptively.")
+        a["SPAN_CONTRIB"] = ("An exploratory positive control on the copied text finds no lasting rise either, though on that "
+                             "outcome the design's checks fail, so it is descriptive only.")
+        a["SPAN_DISCUSS"] = ("The positive control does not separate forgetting from a trace too small to see: the copied "
+                             "text shows no lasting rise either, but on that outcome the pre-trend and placebo checks fail "
+                             "at about 0.01 nats per token.")
     a["SPAN_SEEN"] = "1" if seen else "0"
     return a
 

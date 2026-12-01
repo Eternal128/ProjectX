@@ -158,3 +158,9 @@ the copied text but not on the answer, the null is about benchmark scoring, not 
 
 **Status.** Exploratory: decided after the main results were seen, labelled as such in the paper, and it
 cannot change any pre-registered verdict. Whatever it shows is reported.
+
+**Result (main split, recorded after the run, no setting changed).** Post-read change −0.004 nats per token
+(95% CI −0.013 to +0.006, n = 704). On this outcome the design's own checks fail: pre-trend −0.010
+(−0.018 to −0.002, flagged) and placebo +0.010 (+0.001 to +0.020, n = 640). Per AGENTS.md the estimate is
+not read causally; the paper reports it as descriptive and says the control cannot separate a forgotten
+read from a trace too small to see.

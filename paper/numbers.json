@@ -239,5 +239,21 @@
   "A_N_OBS": "64,980",
   "A_GAP": "3,129",
   "A_GAP_IQR": "1,586\u20134,782",
-  "A_GAP_TOK": "6.6"
+  "A_GAP_TOK": "6.6",
+  "A_SPAN_DID": "\u22120.004",
+  "A_SPAN_CI": "\u22120.013 to +0.006",
+  "A_SPAN_N": "704",
+  "A_SPAN_K0": "+0.004",
+  "A_SPAN_K0_CI": "\u22120.006 to +0.013",
+  "A_SPAN_PRE": "\u22120.010",
+  "A_SPAN_PRE_CI": "\u22120.018 to \u22120.002",
+  "A_SPAN_MDE": "0.013",
+  "A_SPAN_PLAC": "+0.010",
+  "A_SPAN_PLAC_CI": "+0.001 to +0.020",
+  "SPAN_RESULT": "**Positive control: can the design see memorisation where it acts?** As an exploratory check (Appendix A), we rerun the frozen event study on the mean per-token log-probability of each passage's copied 13-word window, the text actually present in the training batch, which is how Lesci et al. (2024) measure memorisation. Over the same nine checkpoints it changes by \u22120.004 nats per token (\u22120.013 to +0.006, n = 704; first post-read checkpoint +0.004, \u22120.006 to +0.013). Unlike the answer word, this outcome fails the design's own checks (pre-trend \u22120.010, \u22120.018 to \u22120.002; placebo +0.010, +0.001 to +0.020, n = 640): passages drift by about 0.01 nats per token with no read at all. We therefore read it descriptively, not causally. The copied text shows no lasting rise larger than that drift, and the control cannot tell a forgotten read from a trace too small to see (Figure 1b).",
+  "SPAN_ABSTRACT": "An exploratory positive control on the copied text itself also shows no lasting rise (\u22120.004 nats per token, \u22120.013 to +0.006), but its pre-trend and placebo checks fail, so it is read descriptively.",
+  "SPAN_CONTRIB": "An exploratory positive control on the copied text finds no lasting rise either, though on that outcome the design's checks fail, so it is descriptive only.",
+  "SPAN_DISCUSS": "The positive control does not separate forgetting from a trace too small to see: the copied text shows no lasting rise either, but on that outcome the pre-trend and placebo checks fail at about 0.01 nats per token.",
+  "SPAN_SEEN": "0",
+  "A_SPAN_PLAC_N": "640"
 }

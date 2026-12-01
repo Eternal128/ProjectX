@@ -453,10 +453,12 @@ split, fixed before any study score existed; (3) at the freeze, after the develo
 any main-split analysis: full NUTS instead of variational inference for all intervals (the planned check
 failed), the effect reported at one to three copies, $M$ reweighted to LAMBADA's mix, and the decision
 rules; (4) the same day, still before the main analysis: the missed-exposure audit, the placebo test, the
-minimum detectable effect, and the rule that H5 is tested only if H2 holds. One analysis was added
-**after** the main results were seen and is labelled exploratory: (5) the IRT placebo
+minimum detectable effect, and the rule that H5 is tested only if H2 holds. Two analyses were added
+**after** the main results were seen and are labelled exploratory: (5) the IRT placebo
 (`src/irt/placebo.py`; one shared $\delta$, NUTS with 2 chains × 500 + 500 draws) on never-read passages
-with fake read dates and, with identical settings, on the real dates.
+with fake read dates and, with identical settings, on the real dates; (6) the positive control, the frozen
+event study rerun unchanged on the mean per-token log-probability of each passage's copied 13-word window
+(`evals.score_cpu --span`, `event_study.run --outcome span`), reported whatever it showed.
 
 ## Checks on Simulated Data {.unnumbered}
 
