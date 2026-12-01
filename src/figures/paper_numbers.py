@@ -339,6 +339,32 @@ def main(argv=None) -> None:
                              "Not tested. The pre-registered rule tests transfer only when there is a gain to transfer (H2); "
                              "with no positive effect of reading detected, there is no gain whose transfer could be measured, and we make "
                              "no claim about H5.")
+    rows = []
+    if ev:
+        for name, v in [("Naive: read passages' own change, no controls", ev["naive"]),
+                        ("Event study: change against matched controls (H2)", ev["did"]),
+                        ("Event study, controls cleaned by the audit", au.get("did") if au else None),
+                        ("Placebo: unread passages with fake read dates", ev.get("placebo"))]:
+            if v:
+                rows.append(f"<tr><td>{name}</td><td class='num'>{f2(v[0])}</td><td class='num'>{f2(v[1])} to {f2(v[2])}</td><td class='num'>{v[3]}</td></tr>")
+    pr = REPO_ROOT / load_config("configs/irt.yaml")["output_dir"] / args.split / "predictions.parquet"
+    irt_rows = []
+    if ir.get("effects") and pr.exists():
+        r = pd.read_parquet(pr)
+        ll = lambda q: float(np.mean(r["y"] * np.log(np.clip(q, 1e-9, 1)) + (1 - r["y"]) * np.log(np.clip(1 - q, 1e-9, 1))))
+        e1 = ir["effects"]["1"]
+        irt_rows.append(f"<tr><td>Exposure IRT: effect at one copy (logit units)</td><td class='num'>{e1[0]:+.2f}</td>"
+                        f"<td class='num'>{e1[1]:.2f} to {e1[2]:.2f}</td><td class='num'>{r['item_id'].nunique():,}</td></tr>")
+        if "pred_2pl" in r:
+            irt_rows.append(f"<tr><td>Mean log-likelihood per answer: exposure IRT / standard 2PL</td><td class='num' colspan='2'>"
+                            f"{ll(r['pred']):.4f} / {ll(r['pred_2pl']):.4f}</td><td class='num'>{len(r):,}</td></tr>")
+    if rows:
+        tag = "development" if args.split == "dev" else "main"
+        nums["TABLE2"] = ("<table><caption>Table 2. The main estimates against their baselines, " + tag + " split. Event-study rows "
+                          "are the mean change in the log-probability of the answer word over the nine checkpoints from the read "
+                          "(nats; 95% bootstrap intervals over passages); n is the number of treated passages.</caption>"
+                          "<thead><tr><th>Estimate</th><th class='num'>Value</th><th class='num'>95% interval</th><th class='num'>n</th></tr></thead><tbody>"
+                          + "".join(rows + irt_rows) + "</tbody></table>")
     h1 = h1_numbers(args.split)
     if h1:
         (a50, t50, d50), (a90, t90, d90) = h1["at"][0.5], h1["at"][0.9]

@@ -81,7 +81,8 @@ def main(argv=None) -> None:
     rows = pd.DataFrame({"item_id": [str(data.item_ids[i]).split("::")[-1] for i in arr["item"]],
                          "model": [data.ability_ids[j][0] for j in arr["ability"]],
                          "step": [data.ability_ids[j][1] for j in arr["ability"]],
-                         "y": arr["y"], "E": arr["E"], "pred": pred, "pred_e0": pred_e0})
+                         "y": arr["y"], "E": arr["E"], "pred": pred, "pred_e0": pred_e0,
+                         "pred_2pl": 1 / (1 + np.exp(-np.asarray(linear_predictor(params_2pl, arr["item"], arr["ability"], zero, zero, base))))})
     write_parquet(rows, f"{out}/predictions.parquet", prov)
     if intervals:  # posterior draws of the exposure-removed accuracy at the first and last checkpoint, by group,
         # so the share of progress gets an interval (figures.paper_numbers reweights the groups)

@@ -304,6 +304,8 @@ is tested only if H2 holds.
 
 {{EVENT_RESULT}}
 
+{{TABLE2}}
+
 ### Does reading make a passage easier, and more so with more copies?
 
 {{IRT_RESULT}}
