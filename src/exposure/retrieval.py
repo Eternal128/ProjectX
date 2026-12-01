@@ -46,7 +46,14 @@ class InfiniGramClient:
         if wait > 0:
             time.sleep(wait)
         for attempt in range(8):
-            resp = requests.post(self.api_url, json=payload, timeout=60)
+            try:
+                resp = requests.post(self.api_url, json=payload, timeout=60)
+            except (requests.ConnectionError, requests.Timeout):
+                # a dropped connection or a stalled server: back off and retry, like a 5xx
+                if attempt == 7:
+                    raise
+                time.sleep(min(120.0, 5.0 * 2 ** attempt))
+                continue
             self._last = time.monotonic()
             if resp.status_code not in (429, 500, 502, 503, 504):
                 break
