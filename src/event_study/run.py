@@ -21,11 +21,14 @@ def main(argv=None) -> None:
     ap.add_argument("--config", default="configs/event_study.yaml")
     ap.add_argument("--split", choices=["dev", "main"], default=None,
                     help="LAMBADA study split: reads data/evals/lambada_<split>.parquet, writes <output_dir>/<split>/")
+    ap.add_argument("--audit", action="store_true",
+                    help="robustness: drop clean passages the missed-exposure audit found by a 13-word window "
+                         "(data/exposure/clean_audit.parquet); writes to <output_dir>/<split>_audit/")
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
     if args.split:
         cfg["evals_path"] = f"data/evals/lambada_{args.split}.parquet"
-        cfg["output_dir"] = f"{cfg['output_dir']}/{args.split}"
+        cfg["output_dir"] = f"{cfg['output_dir']}/{args.split}" + ("_audit" if args.audit else "")
     models_cfg = load_config(cfg["models_config"])
     tf = load_config(cfg["exposure_config"])["timing_filter"]
     total = models_cfg["training"]["total_steps"]
@@ -38,6 +41,11 @@ def main(argv=None) -> None:
                                        total, tf["min_checkpoints_before_t0"], tf["t0_min_fraction"],
                                        tf["t0_max_fraction"]), axis=1)]
     clean = items[items["tier"] == "clean"]
+    if args.audit:
+        aud = pd.read_parquet("data/exposure/clean_audit.parquet")
+        hit = set(aud.loc[aud["window"].isin(["first13", "middle13"]) & (aud["count"] > 0), "item_id"])
+        print(f"audit: dropping {len(clean[clean['item_id'].isin(hit)])} of {len(clean)} clean passages")
+        clean = clean[~clean["item_id"].isin(hit)]
 
     diff = base_difficulty(df, cfg["matching"]["difficulty_max_step_fraction"] * total)
     matches = match_clean(diff, exposed, clean, cfg["matching"]["clean_matches_per_item"])

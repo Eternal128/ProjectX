@@ -40,6 +40,16 @@ Decision rules, fixed now:
 
 The main split is analysed once with these settings. Any later change is reported as post hoc.
 
+Added the same day, before any main-split analysis and before the audit below was run:
+
+- **Missed-exposure audit** (`exposure.audit_clean`). Every clean-pool passage is searched for its
+  first 13 words, 13 words from its middle, and its last 8 words ending in the answer. Reported: the
+  share found per window with 95% Wilson intervals. Robustness check: the event study is rerun with the
+  clean passages found by either 13-word window removed from the matching pool. The 8-word window is
+  reported only, since short phrases also match by chance. The main estimate is not changed by the audit.
+- **H5** is evaluated only if H2 holds: transfer can only be measured for a gain that exists. If H2 does
+  not hold, H5 is reported as not testable in this design.
+
 ## Phase 0 go / no-go decision
 
 To be decided by the team at the end of week 1 (AGENTS.md, Phase 0 step 4). Evidence from the
