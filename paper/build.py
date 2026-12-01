@@ -31,19 +31,40 @@ def main() -> None:
     subprocess.run(["pandoc", str(HERE / "paper.filled.md"), "-f", "markdown+tex_math_dollars+pipe_tables+raw_html+footnotes",
                     "-t", "html5", "--katex", "--wrap=none", "-s", "--css", "style.css", "--metadata", "pagetitle=Seen or Solved?",
                     "-o", str(html)], check=True)
-    # colour author-year citations as in the ICML template: first-author surnames come from the reference
-    # list itself, so only real citations are marked, and only in the body
+    # author-year citations, as in the ICML template: each is coloured and links to its entry in the
+    # reference list (keys come from the list itself, so only real citations are marked, body only);
+    # arXiv identifiers and DOIs in the list link to the papers
     h = html.read_text()
     cut = h.find('id="references"')
     if cut > 0:
         body, rest = h[:cut], h[cut:]
-        names = sorted({m.strip() for m in re.findall(r"<p>([^<,]+?),", rest)}, key=len, reverse=True)
-        names = [n for n in names if not n.startswith("Hypotheses")]
+        end = rest.find("</section>")
+        refs, tail = rest[:end], rest[end:]
+        slug = lambda name, year: "ref-" + re.sub(r"[^a-z0-9]+", "-", f"{name} {year}".lower()).strip("-")
+
+        def anchor(m):
+            name, year = m.group(1).strip(), m.group(2)
+            return f'<p id="{slug(name, year)}">{m.group(0)[3:]}'
+        refs = re.sub(r"<p>([^<,]+?),[^<]*?\((\d{4}[a-z]?)\)", anchor, refs)
+        refs = re.sub(r"arXiv:(\d{4}\.\d{4,5})", r'<a href="https://arxiv.org/abs/\1">arXiv:\1</a>', refs)
+        refs = re.sub(r"doi:(10\.[^\s<,]+[^\s<,.])", r'<a href="https://doi.org/\1">doi:\1</a>', refs)
+        keys = set(re.findall(r'<p id="(ref-[^"]+)"', refs))
+        names = sorted({m.strip() for m in re.findall(r'<p id="ref-[^"]+">([^<,]+?),', refs)}, key=len, reverse=True)
         alt = "|".join(re.escape(n).replace("\\ ", r"\s+") for n in names)
         co = r"(?:\s+et\s+al\.|\s+(?:&amp;|and)\s+[A-Z][\w\u2019'\-]+(?:\s+[A-Z][\w\u2019'\-]+)?)?"
-        pat = rf"(?<![\w])(?:{alt}){co}(?:,\s+\d{{4}}[a-z]?|\s+\(\d{{4}}[a-z]?\))"
-        body = re.sub(pat, lambda m: f'<span class="cite">{m.group(0)}</span>', body)
-        html.write_text(body + rest)
+        pat = rf"(?<![\w])({alt}){co}(?:,\s+(\d{{4}}[a-z]?)|\s+\((\d{{4}}[a-z]?)\))"
+        missing = []
+
+        def link(m):
+            key = slug(re.sub(r"\s+", " ", m.group(1)), m.group(2) or m.group(3))
+            if key not in keys:
+                missing.append(m.group(0))
+                return f'<span class="cite">{m.group(0)}</span>'
+            return f'<a class="cite" href="#{key}">{m.group(0)}</a>'
+        body = re.sub(pat, link, body)
+        if missing:
+            print("citations with no reference entry:", sorted(set(missing)))
+        html.write_text(body + refs + tail)
     # number figures and tables here: Chrome restarts CSS counters at each full-width (column-spanning) figure
     h = html.read_text()
     fig = iter(range(1, 100))

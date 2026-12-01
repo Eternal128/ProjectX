@@ -23,7 +23,7 @@ this scale, the measured progress is solved, not seen.
 :::
 
 <p class="affil"></p>
-<p class="affil-text">Code, data, pre-registration and every figure: github.com/Eternal128/ProjectX.
+<p class="affil-text">Code, data, pre-registration and every figure: <a href="https://github.com/Eternal128/ProjectX">github.com/Eternal128/ProjectX</a>.
 Copyright 2026 by the author(s).</p>
 
 ## Introduction
