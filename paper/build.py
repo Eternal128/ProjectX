@@ -31,6 +31,19 @@ def main() -> None:
     subprocess.run(["pandoc", str(HERE / "paper.filled.md"), "-f", "markdown+tex_math_dollars+pipe_tables+raw_html+footnotes",
                     "-t", "html5", "--mathml", "-s", "--css", "style.css", "--metadata", "pagetitle=Seen or Solved?",
                     "-o", str(html)], check=True)
+    # colour author-year citations as in the ICML template: first-author surnames come from the reference
+    # list itself, so only real citations are marked, and only in the body
+    h = html.read_text()
+    cut = h.find('id="references"')
+    if cut > 0:
+        body, rest = h[:cut], h[cut:]
+        names = sorted({m.strip() for m in re.findall(r"<p>([^<,]+?),", rest)}, key=len, reverse=True)
+        names = [n for n in names if not n.startswith("Hypotheses")]
+        alt = "|".join(re.escape(n).replace("\\ ", r"\s+") for n in names)
+        co = r"(?:\s+et\s+al\.|\s+(?:&amp;|and)\s+[A-Z][\w\u2019'\-]+(?:\s+[A-Z][\w\u2019'\-]+)?)?"
+        pat = rf"(?<![\w])(?:{alt}){co}(?:,\s+\d{{4}}[a-z]?|\s+\(\d{{4}}[a-z]?\))"
+        body = re.sub(pat, lambda m: f'<span class="cite">{m.group(0)}</span>', body)
+        html.write_text(body + rest)
     root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True, check=True).stdout.strip()
     subprocess.run(["node", str(HERE / "pdf.js")], check=True, env={**__import__("os").environ, "NODE_PATH": root})
     print("wrote", HERE / "seen_or_solved.pdf")

@@ -60,11 +60,13 @@ def _study_frame():
     return None, None
 
 
-def teaser():
+def teaser(ax=None):
     split, df = _study_frame()
     if df is None:
         return
-    fig, ax = plt.subplots(figsize=(5.2, 2.4))
+    own = ax is None
+    if own:
+        fig, ax = plt.subplots(figsize=(5.2, 2.4))
     for tier, col, lab in [("confirmed", BLUE, "Found in the Pile"), ("clean", GREY, "Not found")]:
         g = df[df["tier"] == tier]
         n = g["item_id"].nunique()
@@ -79,11 +81,15 @@ def teaser():
     ax.set_ylim(0, 0.75)
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
     ax.set_title(f"Pythia 410M, {split} split, 30 checkpoints", fontsize=8.5, loc="left")
-    _save(fig, "teaser")
+    if own:
+        _save(fig, "teaser")
+    return True
 
 
-def method():
-    fig, ax = plt.subplots(figsize=(6.2, 1.35))
+def method(ax=None):
+    own = ax is None
+    if own:
+        fig, ax = plt.subplots(figsize=(6.2, 1.35))
     ax.set_xlim(-1, 101), ax.set_ylim(0, 24), ax.axis("off")
     boxes = [("1. Search the Pile", "last 13 words of each\npassage (infini-gram)"),
              ("2. Date the read", "document → sample\n→ training step $t_0$"),
@@ -102,7 +108,7 @@ def method():
     _save(fig, "method")
 
 
-def coverage():
+def coverage(ax=None):
     p = REPO_ROOT / "data" / "exposure" / "probe_coverage.parquet"
     if not p.exists():
         return
@@ -112,7 +118,9 @@ def coverage():
     rows = [("LAMBADA", c.query("benchmark == 'lambada'").iloc[0]), ("SciQ", c.query("benchmark == 'sciq'").iloc[0]),
             ("PIQA", c.query("benchmark == 'piqa'").iloc[0]), ("ARC-Easy", c.query("benchmark == 'arc_easy'").iloc[0]),
             ("TriviaQA", c.query("benchmark == 'triviaqa' and check == 'question found'").iloc[0])]
-    fig, ax = plt.subplots(figsize=(4.2, 1.8))
+    own = ax is None
+    if own:
+        fig, ax = plt.subplots(figsize=(4.2, 1.8))
     for i, (name, r) in enumerate(rows):
         col = BLUE if name == "LAMBADA" else GREY
         ax.barh(i, r["share"], color=col, height=0.55)
@@ -123,16 +131,20 @@ def coverage():
     ax.set_xlim(0, 0.36)
     ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
     ax.set_xlabel("Share found in the Pile (13-word window)")
-    _save(fig, "coverage")
+    if own:
+        _save(fig, "coverage")
+    return True
 
 
-def dates():
+def dates(ax=None):
     p = REPO_ROOT / "data" / "exposure" / "lambada_all_first_exposure.parquet"
     if not p.exists():
         return
     tf = load_config("configs/exposure.yaml")["timing_filter"]
     t0 = pd.read_parquet(p)["t0"].dropna().to_numpy()
-    fig, ax = plt.subplots(figsize=(4.2, 1.8))
+    own = ax is None
+    if own:
+        fig, ax = plt.subplots(figsize=(4.2, 1.8))
     ax.axvspan(tf["t0_min_fraction"] * TOTAL, tf["t0_max_fraction"] * TOTAL, color=BLUE, alpha=0.08, lw=0)
     bins = np.linspace(0, TOTAL, 41)
     inside = (t0 >= tf["t0_min_fraction"] * TOTAL) & (t0 <= tf["t0_max_fraction"] * TOTAL)
@@ -141,10 +153,12 @@ def dates():
     ax.set_ylabel("Passages")
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v / 1000:.0f}k"))
     ax.text(0.5, 0.95, f"{inside.sum():,} of {len(t0):,} in the usable window", transform=ax.transAxes, ha="center", va="top", fontsize=7.5)
-    _save(fig, "dates")
+    if own:
+        _save(fig, "dates")
+    return True
 
 
-def seeds():
+def seeds(ax=None):
     p = REPO_ROOT / "data" / "exposure" / "seed_first_exposure.parquet"
     if not p.exists():
         return
@@ -153,7 +167,9 @@ def seeds():
     full = f.dropna(subset=["t0"]).groupby(["benchmark", "item_id"]).filter(lambda g: len(g) == runs)
     s0 = full[full["seed"] == 0].sort_values("t0").reset_index(drop=True)
     picks = [s0.iloc[int(q * (len(s0) - 1))] for q in np.linspace(0.05, 0.95, 10)]
-    fig, ax = plt.subplots(figsize=(4.2, 1.9))
+    own = ax is None
+    if own:
+        fig, ax = plt.subplots(figsize=(4.2, 1.9))
     for i, r in enumerate(picks):
         g = full[(full["benchmark"] == r["benchmark"]) & (full["item_id"] == r["item_id"])]
         ax.plot([g["t0"].min(), g["t0"].max()], [i, i], color="#ccc", lw=1, zorder=1)
@@ -164,10 +180,12 @@ def seeds():
     ax.set_xlim(0, TOTAL)
     ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v / 1000:.0f}k"))
     ax.set_xlabel("First-read step in each training run (blue: the standard run)")
-    _save(fig, "seeds")
+    if own:
+        _save(fig, "seeds")
+    return True
 
 
-def event(split=None):
+def event(split=None, ax=None):
     cfg = load_config("configs/event_study.yaml")
     for sp in ([split] if split else ["main", "dev"]):
         d = REPO_ROOT / cfg["output_dir"] / sp
@@ -179,7 +197,9 @@ def event(split=None):
     pre = pd.read_parquet(d / "pretrend.parquet")
     e = eff[eff["stratum"] == "all"].sort_values("k")
     n = int(pre.loc[pre["stratum"] == "all", "n_items"].iloc[0])
-    fig, ax = plt.subplots(figsize=(4.6, 2.2))
+    own = ax is None
+    if own:
+        fig, ax = plt.subplots(figsize=(4.6, 2.2))
     ax.axhline(0, color="#999", lw=0.7)
     ax.axvline(-0.5, color="#999", lw=0.7, ls="--")
     ax.fill_between(e["k"], e["ci_low"], e["ci_high"], color=BLUE, alpha=0.2, lw=0)
@@ -187,11 +207,14 @@ def event(split=None):
     ax.text(-0.35, ax.get_ylim()[1], "first read", fontsize=7.5, va="top", color="#555")
     ax.set_xlabel("Checkpoints relative to the first read ($k$)")
     ax.set_ylabel("Effect on log-prob. (nats)")
-    ax.set_title(f"Pythia 410M, LAMBADA, {sp} split, n = {n} exposed passages", fontsize=8.5, loc="left")
-    _save(fig, "event")
+    ax.set_title(f"Pythia 410M, LAMBADA, {sp} split, n = {n} exposed passages" if own else f"n = {n} read passages",
+                 fontsize=8.5 if own else 7.5, loc="left")
+    if own:
+        _save(fig, "event")
+    return True
 
 
-def cf(split=None):
+def cf(split=None, ax=None):
     cfg = load_config("configs/irt.yaml")
     for sp in ([split] if split else ["main", "dev"]):
         p = REPO_ROOT / cfg["output_dir"] / sp / "accuracy_curves.parquet"
@@ -200,7 +223,9 @@ def cf(split=None):
     else:
         return
     c = pd.read_parquet(p).sort_values("step")
-    fig, ax = plt.subplots(figsize=(4.6, 2.2))
+    own = ax is None
+    if own:
+        fig, ax = plt.subplots(figsize=(4.6, 2.2))
     ax.fill_between(c["step"], c["acc_e0"], c["acc_observed"], color=ORANGE, alpha=0.25, lw=0)
     ax.plot(c["step"], c["acc_observed"], color=BLUE, lw=1.6, label="Observed")
     ax.plot(c["step"], c["acc_e0"], color=ORANGE, lw=1.4, ls="--", label="Exposure removed (model)")
@@ -209,10 +234,33 @@ def cf(split=None):
     ax.set_ylabel("Accuracy")
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
     ax.legend(frameon=False, fontsize=7.5)
-    _save(fig, "cf")
+    if own:
+        _save(fig, "cf")
+    return True
 
 
-FIGS = {"teaser": teaser, "method": method, "coverage": coverage, "dates": dates, "seeds": seeds, "event": event, "cf": cf}
+def _panels(name, draws, size, letters=True):
+    fig, axes = plt.subplots(1, len(draws), figsize=size, gridspec_kw={"wspace": 0.38})
+    ok = [d(ax=a) for d, a in zip(draws, axes)]
+    if not all(ok):
+        plt.close(fig)
+        return
+    for a, letter in zip(axes, "abc"):
+        a.text(-0.16, 1.06, f"({letter})", transform=a.transAxes, fontsize=9, fontweight="bold", va="bottom")
+    _save(fig, name)
+
+
+def data_fig():
+    """Figure 2: when passages are read (a) and how the read date moves across shuffle seeds (b)."""
+    _panels("data", [dates, seeds], (6.4, 1.95))
+
+
+def results_fig():
+    """Figure 1: the event study (a) and the exposure-removed accuracy curve (b)."""
+    _panels("results", [event, cf], (6.4, 2.1))
+
+
+FIGS = {"teaser": teaser, "method": method, "coverage": coverage, "dates": dates, "seeds": seeds, "event": event, "cf": cf, "data": data_fig, "results": results_fig}
 
 
 def main(argv=None) -> None:

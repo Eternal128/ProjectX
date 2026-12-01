@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-01T03:41:27.052567</dc:date>
+    <dc:date>2026-12-01T05:43:01.400554</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -40,7 +40,7 @@ Q 10.591765 13.437 10.591765 19.674
 L 10.591765 69.57 
 Q 10.591765 75.807 17.375294 75.807 
 z
-" clip-path="url(#pe5e3a36c02)" style="fill: #eef4fa; stroke: #0072b2; stroke-width: 0.8; stroke-linejoin: miter"/>
+" clip-path="url(#p0262bae9c5)" style="fill: #eef4fa; stroke: #0072b2; stroke-width: 0.8; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 107.596235 75.807 
@@ -53,7 +53,7 @@ Q 100.812706 13.437 100.812706 19.674
 L 100.812706 69.57 
 Q 100.812706 75.807 107.596235 75.807 
 z
-" clip-path="url(#pe5e3a36c02)" style="fill: #eef4fa; stroke: #0072b2; stroke-width: 0.8; stroke-linejoin: miter"/>
+" clip-path="url(#p0262bae9c5)" style="fill: #eef4fa; stroke: #0072b2; stroke-width: 0.8; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 197.817176 75.807 
@@ -66,7 +66,7 @@ Q 191.033647 13.437 191.033647 19.674
 L 191.033647 69.57 
 Q 191.033647 75.807 197.817176 75.807 
 z
-" clip-path="url(#pe5e3a36c02)" style="fill: #eef4fa; stroke: #0072b2; stroke-width: 0.8; stroke-linejoin: miter"/>
+" clip-path="url(#p0262bae9c5)" style="fill: #eef4fa; stroke: #0072b2; stroke-width: 0.8; stroke-linejoin: miter"/>
    </g>
    <g id="patch_5">
     <path d="M 288.038118 75.807 
@@ -79,7 +79,7 @@ Q 281.254588 13.437 281.254588 19.674
 L 281.254588 69.57 
 Q 281.254588 75.807 288.038118 75.807 
 z
-" clip-path="url(#pe5e3a36c02)" style="fill: #fdf1e3; stroke: #e69f00; stroke-width: 0.8; stroke-linejoin: miter"/>
+" clip-path="url(#p0262bae9c5)" style="fill: #fdf1e3; stroke: #e69f00; stroke-width: 0.8; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
     <text style="font-weight: 700; font-size: 8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle" x="47.901176" y="32.501094" transform="rotate(-0 47.901176 32.501094)">1. Search the Pile</text>
@@ -188,7 +188,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pe5e3a36c02">
+  <clipPath id="p0262bae9c5">
    <rect x="7.2" y="7.2" width="345.96" height="74.844"/>
   </clipPath>
  </defs>

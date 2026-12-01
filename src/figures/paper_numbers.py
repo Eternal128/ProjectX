@@ -474,6 +474,82 @@ def framing(ev: dict, ir: dict, h1: dict, split: str) -> dict:
     return out
 
 
+def atoms(ev: dict, ir: dict, h1: dict, au: dict, te: dict, split: str) -> dict:
+    """Single numbers for hand-written prose: {{A_<NAME>}} slots, each formatted once, here.
+
+    Intervals are written "lo to hi"; signed values carry an explicit sign."""
+    a = {}
+    ci = lambda v, fmt: f"{v[1]:{fmt}} to {v[2]:{fmt}}"
+    if ev:
+        a.update(DID=f2(ev["did"][0]), DID_CI=f"{f2(ev['did'][1])} to {f2(ev['did'][2])}", N_EV=f"{ev['did'][3]:,}",
+                 K0=f2(ev["k0"][0]), K0_CI=f"{f2(ev['k0'][1])} to {f2(ev['k0'][2])}",
+                 NAIVE=f2(ev["naive"][0]), NAIVE_CI=f"{f2(ev['naive'][1])} to {f2(ev['naive'][2])}",
+                 PRE=f2(ev["pretrend"][0]), PRE_CI=f"{f2(ev['pretrend'][1])} to {f2(ev['pretrend'][2])}",
+                 MDE=f"{ev['mde']:.2f}", SE=f"{ev['se']:.3f}",
+                 TOST=f"{f2(ev['tost90'][0])} to {f2(ev['tost90'][1])}",
+                 TOST_UP=f"{np.ceil(max(ev['tost90'][1], 0) * 100) / 100:.2f}")
+        if ev.get("placebo"):
+            pl = ev["placebo"]
+            a.update(PLAC=f2(pl[0]), PLAC_CI=f"{f2(pl[1])} to {f2(pl[2])}", N_PLAC=f"{pl[3]:,}")
+        st = list(ev.get("strata", {}).values())
+        if st:
+            a["STRATA"] = ", ".join(f2(v[0]) for v in st)
+    if ir.get("effects"):
+        d, iv, e = ir["deltas"], ir["intervals"], ir["effects"]
+        for k in ("delta_0", "delta_1", "delta_2"):
+            if k in d:
+                a[f"D{k[-1]}"] = f"{d[k]:+.2f}"
+                a[f"D{k[-1]}_CI"] = f"{iv[k][0]:.2f} to {iv[k][1]:.2f}"
+        for n in ("1", "2", "3"):
+            a[f"E{n}"] = f"{e[n][0]:+.2f}"
+            a[f"E{n}_CI"] = ci(e[n], ".2f")
+        a["RHAT"] = f"{max(ir['rhat'].values()):.3f}" if ir.get("rhat") else ""
+        if "M_lambada" in ir:
+            a["M"] = f"{ir['M_lambada']:.1%}"
+            a["M_SAMPLE"] = f"{ir['M_sample']:.1%}"
+            if "M_lambada_ci" in ir:
+                a["M_CI"] = f"{ir['M_lambada_ci'][0]:.1%} to {ir['M_lambada_ci'][1]:.1%}"
+            a["ACC0"], a["ACC1"] = (f"{x:.1%}" for x in ir["acc_first_last"])
+    if h1:
+        (a50, t50, d50), (a90, t90, d90) = h1["at"][0.5], h1["at"][0.9]
+        a.update(H1_A50=f"{a50:,}", H1_T50=f"{t50:,}", H1_A90=f"{a90:,}", H1_T90=f"{t90:,}", H1_D50=str(d50), H1_D90=str(d90))
+    if au:
+        e = au["either13"]
+        a.update(AUD_N=f"{au['n']:,}", AUD_K=f"{e[0]:,}", AUD_P=f"{e[0] / au['n']:.1%}", AUD_CI=f"{e[1]:.1%} to {e[2]:.1%}",
+                 AUD_L8=f"{au['last8'][0]:,}")
+        if "did" in au:
+            a.update(AUD_DID=f2(au["did"][0]), AUD_DID_CI=f"{f2(au['did'][1])} to {f2(au['did'][2])}")
+        if ev:
+            c = 1 / (1 - e[0] / au["n"])
+            a.update(ATT=f"{c:.2f}", ATT_CI=f"{f2(ev['did'][1] * c)} to {f2(ev['did'][2] * c)}",
+                     ATT2=f"{1 / (1 - 2 * e[0] / au['n']):.2f}")
+    if te:
+        a.update(TE_EXP=f"{te['confirmed'][0]:.1%}", TE_EXP_CI=ci(te["confirmed"], ".1%"), TE_N_EXP=f"{te['confirmed'][3]:,}",
+                 TE_CL=f"{te['clean'][0]:.1%}", TE_CL_CI=ci(te["clean"], ".1%"), TE_N_CL=f"{te['clean'][3]:,}")
+    if split == "main":
+        evd, ird = event_numbers("dev"), irt_numbers("dev")
+        if evd:
+            a.update(DEV_DID=f2(evd["did"][0]), DEV_DID_CI=f"{f2(evd['did'][1])} to {f2(evd['did'][2])}", DEV_N=f"{evd['did'][3]:,}")
+        if ird.get("effects"):
+            a.update(DEV_E1=f"{ird['effects']['1'][0]:+.2f}", DEV_E1_CI=ci(ird["effects"]["1"], ".2f"))
+    pi = irt_placebo(split)
+    if pi:
+        r, p = pi["real"]["delta"], pi["placebo"]["delta"]
+        a.update(PLI_REAL=f"{r[0]:+.2f}", PLI_REAL_CI=f"{r[1]:.2f} to {r[2]:.2f}", PLI_FAKE=f"{p[0]:+.2f}",
+                 PLI_FAKE_CI=f"{p[1]:.2f} to {p[2]:.2f}", PLI_N=f"{pi['placebo']['exposed_items']:,}")
+    nc = REPO_ROOT / load_config("configs/irt.yaml")["output_dir"] / split / "nuts_check.json"
+    if nc.exists():
+        w = json.loads(nc.read_text())["nuts_over_svi_width"]
+        a.update(NUTS_WMIN=f"{min(w.values()):.1f}", NUTS_WMAX=f"{max(w.values()):.1f}")
+    pr = REPO_ROOT / load_config("configs/irt.yaml")["output_dir"] / split / "predictions.parquet"
+    if pr.exists():
+        r = pd.read_parquet(pr)
+        ll = lambda q: float(np.mean(r["y"] * np.log(np.clip(q, 1e-9, 1)) + (1 - r["y"]) * np.log(np.clip(1 - q, 1e-9, 1))))
+        a.update(LL_EXP=f"{ll(r['pred']):.4f}", LL_2PL=f"{ll(r['pred_2pl']):.4f}", N_IRT=f"{r['item_id'].nunique():,}",
+                 N_OBS=f"{len(r):,}") if "pred_2pl" in r else None
+    return {f"A_{k}": v for k, v in a.items()}
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--split", choices=["dev", "main"], required=True)
@@ -561,6 +637,7 @@ def main(argv=None) -> None:
                              f"**H1 (accuracy and ability disagree on when progress happens) is {'supported' if h1['supported'] else 'not supported'}** "
                              f"by the pre-registered rule (a difference of two or more checkpoints at either mark).")
     nums.update(framing(ev, ir, h1, args.split))
+    nums.update(atoms(ev, ir, h1, au, te, args.split))
     nums = {k: re.sub(r"(?<![\w=/#-])-(?=\d)", "\u2212", v) for k, v in nums.items()}
     path = REPO_ROOT / "paper" / "numbers.json"
     old = json.loads(path.read_text()) if path.exists() else {}
