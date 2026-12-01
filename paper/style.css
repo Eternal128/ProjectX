@@ -47,7 +47,7 @@ ul, ol { margin: 0 0 5pt; padding-left: 13pt; }
 li { margin: 0 0 2pt; text-align: justify; hyphens: auto; }
 a { color: #00007a; text-decoration: none; }
 .cite { color: #0b3d91; }
-code { font: 8.5pt "Liberation Mono", monospace; }
+code { font: 8.5pt "Liberation Mono", monospace; white-space: nowrap; hyphens: none; }  /* never split a command or flag across lines */
 strong { font-weight: bold; }
 
 /* figures and tables: "Figure 1." and "Table 1." in italics, as in the template */
@@ -87,3 +87,10 @@ html body .katex-display > .katex { font-size: 1.0em; }
 .m i { font-style: italic; }
 .m sub, .m sup { font-size: 70%; line-height: 0; }
 .affil-text { text-align: left; }
+/* accent over a letter: a two-line inline block, mark above, letter below; its baseline is the letter's.
+   No absolute positioning or transforms: Chrome misplaces both inside multi-column print layout. */
+.m .acc { display: inline-block; text-align: center; line-height: 1; vertical-align: baseline; }
+.m .acc > .mk { display: block; height: 0.32em; line-height: 0.5; font-style: normal; padding-left: 0.15em; }
+.m .acc > .b { display: block; }
+sup, sub { line-height: 0; }
+figure.wide, figure.wide figcaption { break-inside: avoid; }

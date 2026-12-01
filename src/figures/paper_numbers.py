@@ -611,8 +611,9 @@ def span_slots(split: str) -> dict:
         a["SPAN_DISCUSS"] = ("The positive control agrees: even the copied text shows no lasting gain, so the "
                              "read is forgotten by the next checkpoint rather than stored and left unused.")
     else:
-        a["SPAN_ABSTRACT"] = (f"An exploratory positive control on the copied text itself also shows no lasting rise ({f3(m)} "
-                              f"nats per token, {ci}), but its pre-trend and placebo checks fail, so it is read descriptively.")
+        a["SPAN_ABSTRACT"] = (f"A check on the copied text itself also finds no lasting rise ({f3(m)} nats per token, "
+                              f"where a token is a word piece; {ci}), but that check fails its own pre-trend and placebo "
+                              "tests, so we read it only descriptively.")
         a["SPAN_CONTRIB"] = ("An exploratory positive control on the copied text finds no lasting rise either, though on that "
                              "outcome the design's checks fail, so it is descriptive only.")
         a["SPAN_DISCUSS"] = ("The positive control does not separate forgetting from a trace too small to see: the copied "

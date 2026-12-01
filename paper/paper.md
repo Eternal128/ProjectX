@@ -8,17 +8,21 @@ author: "Project X 2026 Research Stream · University of Toronto"
 ::: abstract
 ## Abstract
 
-Contamination audits count how much of a benchmark appears in the training data, and treat that overlap
-as inflation of the score. Overlap and impact are different quantities, and only impact changes what a
-progress curve means. We measure impact directly in Pythia 410M, whose training data and exact training
-order are public: we locate 5,214 multiple-choice questions and all 5,153 LAMBADA passages in the Pile
-and date every copy to the optimizer step that read it, verified byte for byte inside that batch. A
-seeded shuffle sets when each passage is read, so each read is a natural experiment. Overlap is large for
-LAMBADA (22.7%) and near zero for the multiple-choice sets (under 1%). Impact is near zero: in a
-pre-registered event study of {{A_N_EV}} read passages against difficulty-matched unread ones, the first
-read changes the log-probability of the answer word by {{A_DID}} nats (95% CI {{A_DID_CI}}), with no
-pre-trend and a null placebo, excluding average gains above {{A_TOST_UP}} nats. {{SPAN_ABSTRACT}} An
-exposure-aware item response model attributes {{A_M}} ({{A_M_CI}}) of LAMBADA's accuracy gain to
+Contamination audits count how much of a benchmark appears in the training data and treat that overlap
+as inflation of the score. But overlap is not impact, and only impact changes what a progress curve
+means. We measure impact directly in Pythia 410M, whose training data and training order are public. We
+locate 5,214 multiple-choice questions and all 5,153 LAMBADA passages in the Pile and date every copy to
+the training step that read it, verified byte for byte inside that batch. A seeded shuffle decides when
+each passage is read, so each read is a natural experiment: chance, not choice, sets which passages are
+read and when. Overlap is large for LAMBADA (22.7%) and near zero for the multiple-choice sets (under 1%).
+Impact is near zero. In an analysis fixed before we saw the data, we compare {{A_N_EV}} read passages
+with difficulty-matched unread ones, before and after each read. The first read changes the model's
+log-probability of the answer word, a measure of how strongly it predicts that word, by {{A_DID}} nats
+(95% CI {{A_DID_CI}}). A nat is the unit of log-probability; 0.01 nats is about a 1% change in
+probability. Both checks pass: read passages were not already pulling ahead before the read (no
+pre-trend), and unread passages given fake read dates show no effect (a null placebo). Gains above
+{{A_TOST_UP}} nats are ruled out. {{SPAN_ABSTRACT}} An item response model, which rates each passage's
+difficulty and each checkpoint's ability, attributes {{A_M}} ({{A_M_CI}}) of LAMBADA's accuracy gain to
 exposure, and a held-out split replicates the result. At one or two reads, overlap is not inflation.
 :::
 
@@ -52,9 +56,7 @@ experiment with hundreds of treated items, each with its own treatment date. Our
 - **Verified step-level exposure dating.** We reproduce Pythia's data pipeline byte for byte, trace 1,736
   copies of LAMBADA passages to the batch that contained them, and show that the same passage is read
   at very different steps in ten training runs (Section 4; Table 1; Figure 2).
-- **A pre-registered causal estimate of the effect of reading.** An event study with matched controls,
-  pre-trend, placebo and power analyses, and an exposure-aware item response model with full Bayesian
-  uncertainty, analysed once on a held-out split (Sections 5 and 6; Figure 1; Table 2).
+- **A pre-registered causal estimate of the effect of reading.** An event study compares each read passage with unread passages that were equally hard early in training, with a pre-trend check, a placebo and a power analysis. An item response model asks how much of the accuracy curve reading explains. Both were analysed once, on a held-out split (Sections 5 and 6; Figure 1; Table 2).
 - **Overlap without lift.** A fifth of LAMBADA is in the Pile, yet the first read changes the answer's
   log-probability by {{A_DID}} nats ({{A_DID_CI}}, n = {{A_N_EV}}) and exposure explains {{A_M}} of the
   accuracy gain. {{SPAN_CONTRIB}} Missed exposure can shrink the estimate by at most a factor of {{A_ATT}}
@@ -62,7 +64,7 @@ experiment with hundreds of treated items, each with its own treatment date. Our
 
 <figure class="wide"><img src="figures/results.svg" alt="Main results">
 <figcaption>Reading a passage does not raise the model's confidence in its answer or its accuracy.
-**(a)** Event study (main split, {{A_N_EV}} read passages): change in log-probability of the answer word for read passages minus matched unread passages, by checkpoint relative to the first read (dashed); 95% bootstrap bands. **(b)** The same design on the
+**(a)** Event study (main split, {{A_N_EV}} read passages): change in log-probability of the answer word for read passages minus matched unread passages, by checkpoint (a saved snapshot of the model) relative to the first read (dashed); 95% bootstrap bands (uncertainty from resampling passages). **(b)** The same design on the
 copied 13-word window itself, mean nats per token (exploratory positive control, Appendix A). **(c)**
 Observed LAMBADA accuracy of the study passages and the exposure IRT model's prediction with every
 exposure removed; the two curves are nearly indistinguishable.</figcaption>
@@ -73,12 +75,10 @@ exposure removed; the two curves are nearly indistinguishable.</figcaption>
 **Contamination: occurrence and effect.** The standard view is that train–test overlap leads to an
 overestimation of models' generalisation (Cheng et al., 2025). Overlap has been measured since GPT-3
 (Brown et al., 2020) and documented in web corpora (Dodge et al., 2021; Elazar et al., 2024). Detection without data access relies on model behaviour: guided prompting (Golchin & Surdeanu,
-2024), exchangeability tests (Oren et al., 2024) and low-probability token statistics such as Min-K%
-(Shi et al., 2024); on Pythia, such membership signals are close to chance (Duan et al., 2024). Whether contamination *matters* has been studied by inserting test data into
+2024), exchangeability tests, which ask whether a model prefers a test set's original item order (Oren et al., 2024), and low-probability token statistics such as Min-K%, the average log-probability of a text's least likely tokens (Shi et al., 2024); on Pythia, such membership signals are close to chance (Duan et al., 2024). Whether contamination *matters* has been studied by inserting test data into
 pretraining on purpose: Magar & Schwartz (2022) find that BERT-scale models can exploit contaminated
 examples, and that the gain depends on model size and on how often an example is repeated; Jiang et al.
-(2024) find that contamination inserted into GPT-2-scale pretraining raises scores and that common n-gram definitions of contamination are inadequate. Bordt et al. (2025) find that such contamination can be forgotten when training runs far beyond
-the compute-optimal token budget. These designs change training; we measure the exposure a public model
+(2024) find that contamination inserted into GPT-2-scale pretraining raises scores and that common n-gram definitions of contamination (shared runs of n words) are inadequate. Bordt et al. (2025) find that such contamination can be forgotten when training runs far beyond the compute-optimal token budget (the amount of data that makes best use of a fixed compute budget). These designs change training; we measure the exposure a public model
 actually received, at the step it received it.
 
 **Memorisation dynamics.** Verbatim memorisation grows log-linearly with model size, with the number of
@@ -86,16 +86,14 @@ duplicates and with context length (Carlini et al., 2023), and is hard to predic
 models (Biderman et al., 2023b). It develops during training, and larger models memorise faster and forget
 less (Tirumala et al., 2022); examples seen early are forgotten as training continues (Jagielski et al.,
 2023). Injecting facts into OLMo checkpoints, Chang et al. (2024) find that each exposure raises a fact's
-probability at once and that the gain then decays as a power law in training steps. Closest to us, **Lesci et al. (2024)** estimate the causal effect of training on a sequence with a
-difference-in-differences design across Pythia checkpoints, finding that memorisation is larger in larger
+probability at once and that the gain then decays as a power law in training steps. Closest to us, **Lesci et al. (2024)** estimate the causal effect of training on a sequence with a difference-in-differences design (the trained sequences' change minus that of comparable untrained ones) across Pythia checkpoints, finding that memorisation is larger in larger
 models and is driven by data order and learning rate. We adapt their design from training sequences to
 *benchmark items scored as their benchmark scores them*, and ask what the effect means for measured progress.
 
 **Evaluation and progress.** Item response theory (IRT) models each item's difficulty and each model's
 ability (Embretson & Reise, 2000) and has been used to evaluate language models on fewer items (Maia
 Polo et al., 2024). Apparent jumps in ability can be artefacts of the metric (Schaeffer et al., 2023), and
-scores drop when familiar problems are reworded (Mirzadeh et al., 2025). We add an exposure term to a
-two-parameter IRT model so that ability and recall of read items are estimated jointly.
+scores drop when familiar problems are reworded (Mirzadeh et al., 2025). We add an exposure term to a two-parameter IRT model (each item has a difficulty and a discrimination, how sharply it separates weaker from stronger models) so that ability and recall of read items are estimated jointly.
 
 ## A Natural Experiment Inside a Training Run
 
@@ -108,14 +106,14 @@ checkpoint at step $t$ assigns to the passage's answer word.
 in training, the effect of reading $k$ checkpoints after the read, averaged over read passages, is
 $$\tau(k)=\mathbb{E}\big[\,Y_{i,\,t_{0,i}+k}(1)-Y_{i,\,t_{0,i}+k}(0)\,\big].$$
 *In words:* how much more confident the model is in the right answer, $k$ checkpoints after reading the
-passage, than the same model would have been had it never read it. Identification rests on three assumptions. **(A1) No anticipation** holds by construction: a checkpoint has
+passage, than the same model would have been had it never read it. Identification (what must hold for this comparison to measure a causal effect) rests on three assumptions. **(A1) No anticipation** holds by construction: a checkpoint has
 trained only on earlier batches, so $Y_{it}=Y_{it}(0)$ for $t<t_{0,i}$. **(A2) Parallel trends given
 matching:** absent the read, a passage's score would have evolved like that of unread passages that were
 equally hard early in training. A2 is untestable but implies two testable predictions: read passages do
 not diverge before their read (pre-trend test), and unread passages given fake read dates show no effect
 (placebo test). **(A3) Correct exposure:** treated passages were read at $t_{0,i}$ (verified in the batch,
 Section 4), and controls were never read. The second half fails when exact search misses reworded or
-partial copies, which biases $\hat\tau$ toward zero; Section 7 bounds the bias.
+partial copies, which biases the estimate toward zero; Section 7 bounds the bias.
 
 **Why the read date is as good as random.** The training order is a seeded shuffle of fixed-length
 samples, fixed before training and blind to test sets. In ten Pythia 410M runs that differ only in the
@@ -134,7 +132,7 @@ compared.
 
 <table>
 <caption>Benchmarks, our accuracy against EleutherAI's (Pythia 410M, step 143,000), and the share whose
-13-word window occurs in the Pile (95% Wilson interval). Chance is 0, 25, 25 and 50% for LAMBADA, SciQ,
+13-word window occurs in the Pile (95% Wilson interval, a confidence interval suited to proportions). Chance is 0, 25, 25 and 50% for LAMBADA, SciQ,
 ARC-Easy and PIQA.</caption>
 <thead><tr><th>Benchmark</th><th class="num">Items</th><th class="num">Acc. ours / pub.</th><th class="num">In the Pile, %</th><th class="num">Dated</th></tr></thead>
 <tbody>
@@ -147,7 +145,7 @@ ARC-Easy and PIQA.</caption>
 <p class="tnote">LAMBADA accuracy on a seeded 500-passage sample. Items too short for a 13-word window
 (most PIQA goals) are excluded from the denominators. <sup>b</sup>Question found; none with its answer.</p>
 
-**Finding copies.** We query the infini-gram index of the Pile (Liu et al., 2024) with 13-word windows:
+**Finding copies.** We query the infini-gram index of the Pile (an exact-phrase search engine over the corpus; Liu et al., 2024) with 13-word windows:
 the first and last 13 words of each question and, for LAMBADA, the last 13 words ending in the answer word,
 so a hit means the passage *and its answer* were in the data. Thirteen words of running prose rarely
 repeat by chance; exact matching misses reworded copies, so every share is a lower bound.
@@ -194,32 +192,17 @@ $$\begin{aligned}d_i(k)&=\Delta_i(k)-\frac{1}{|C(i)|}\sum_{c\in C(i)}\Delta_c(k)
 where $\Delta_j(k)=\log p_j(k)-\log p_j(-1)$ is passage $j$'s change since the checkpoint before the read.
 *In words:* did the answer become more likely after the read than it did, over the same stretch of
 training, for equally hard passages the model never read? Comparing each passage only with never-read controls over its
-own checkpoints avoids the bias of two-way fixed-effects regressions under staggered treatment (Callaway
-& Sant'Anna, 2021; Sun & Abraham, 2021). The **primary statistic** $\bar\tau$ is the mean of $\hat\tau(k)$ over $k=0,\dots,8$, with a 95% interval from 2,000 bootstrap resamples of
-passages. The **pre-trend** statistic averages $d_i(k)$ over $k\le-2$. The **placebo** assigns half of the
-controls the read dates of random treated passages and compares them with the other half. The **minimum
-detectable effect** at 80% power and 5% size is 2.8 standard errors of $\bar\tau$; the **naive** baseline is
-the treated passages' own before/after change.
+own checkpoints avoids a known bias of the standard panel regression, two-way fixed effects, when units are treated at different times (Callaway & Sant'Anna, 2021; Sun & Abraham, 2021). The **primary statistic**, written $\bar\tau$, is the average of these estimates over the first nine checkpoints from the read ($k=0,\dots,8$). Its 95% interval comes from 2,000 bootstrap resamples: we redraw passages with replacement and recompute. The **pre-trend** check is the same average over checkpoints before the read ($k\le-2$); it should be zero. The **placebo** gives half of the controls the read dates of random treated passages and compares them with the other half; it should also be zero. The **minimum detectable effect** is the smallest true effect the study would catch four times in five (80% power at the 5% level): 2.8 standard errors of the primary statistic. The **naive** baseline is the read passages' own before/after change, with no controls.
 
 **Exposure item response model.** To ask how much of the *accuracy* curve reading explains, we model
 correctness $y_{it}$ directly:
 $$\begin{aligned}P(y_{it}=1)&=\sigma\big(a_i(\theta_t-b_i+\delta_{it}E_{it})\big),\\ \delta_{it}&=\delta_0+\delta_1\log(1+n_{it})+\delta_2\,\theta_t,\end{aligned}$$
-with checkpoint ability $\theta_t\sim\mathcal N(0,1)$, difficulty $b_i$, discrimination $a_i>0$, and
-$E_{it}=1$ once the passage has been read. $\delta$ is in units of ability: $\delta=1$ makes a read item as
-easy as one standard deviation of ability across checkpoints; $\delta_1$ is the dose and $\delta_2$ the
-ability interaction. *In words:* each checkpoint has an ability and each passage a difficulty; reading a
-passage acts as if it became $\delta$ units easier. As every read passage has $n\ge1$, we report the effect $\delta_0+\delta_1\log(1+n)$ at
-$n=1,2,3$ and $\theta=0$. The model recovered known parameters on simulated data (Appendix B). On the
-development split mean-field SVI intervals were {{A_NUTS_WMIN}}–{{A_NUTS_WMAX}}× too narrow, so all
-intervals come from full NUTS (4 chains × 1,000 draws, NumPyro; Phan et al., 2019). The **exposure share**
-is $M=(\Delta\mathrm{Acc}_{\mathrm{obs}}-\Delta\mathrm{Acc}_{E=0})/\Delta\mathrm{Acc}_{\mathrm{obs}}$ from step
+*In words:* each checkpoint has an **ability** $\theta_t$, and each passage a **difficulty** $b_i$ and a **discrimination** $a_i$, how sharply it separates weaker from stronger checkpoints. The logistic function $\sigma$ turns ability minus difficulty into a probability of a correct answer. The **exposure switch** $E_{it}$ turns on once the passage has been read, and the **exposure effect** $\delta_{it}$ then makes the passage easier, in units of ability: an effect of 1 makes a read passage easier by one standard deviation of ability across checkpoints. The effect has a base part $\delta_0$, a **dose term** $\delta_1$ for extra copies, and an **ability term** $\delta_2$ that lets the effect change as the model improves. Since every read passage has at least one copy, we report the exposure effect at one, two and three copies, for a checkpoint of average ability. The model recovered known parameters on simulated data (Appendix B). On the development split, a fast approximation (mean-field SVI) gave intervals {{A_NUTS_WMIN}} to {{A_NUTS_WMAX}} times too narrow. All intervals therefore come from full NUTS sampling of the posterior, the range of parameter values consistent with the data: 4 chains of 1,000 draws each, in NumPyro (Phan et al., 2019). The **exposure share** $M=(\Delta\mathrm{Acc}_{\mathrm{obs}}-\Delta\mathrm{Acc}_{E=0})/\Delta\mathrm{Acc}_{\mathrm{obs}}$ from step
 512 to 143,000: the share of the accuracy gain that disappears when the fitted model is told that no
-passage was ever read. It is reweighted to LAMBADA's true mix (1,107 read, 3,984 unread). A standard 2PL model is the
-baseline.
+passage was ever read. It is reweighted to LAMBADA's true mix (1,107 read, 3,984 unread). A standard 2PL model (the same model with no exposure term) is the baseline.
 
 **Decision rules (frozen).** **H1** accuracy and 2PL ability reach 50% or 90% of their gain ≥2
-checkpoints apart; **H2** $\bar\tau$'s interval is above zero with no pre-trend; **H3** the one-copy effect
-and $\delta_1$ both have intervals above zero; **H4** $\delta_2$'s interval excludes zero; **H5** (transfer
+checkpoints apart; **H2** the primary statistic's interval is above zero with no pre-trend; **H3** the one-copy effect and the dose term both have intervals above zero; **H4** the ability term's interval excludes zero; **H5** (transfer
 to paraphrases) is tested only if H2 holds.
 
 ## Results
@@ -229,8 +212,7 @@ to paraphrases) is tested only if H2 holds.
 answer word's log-probability changes by {{A_DID}} nats (95% CI {{A_DID_CI}}, n = {{A_N_EV}}) relative to
 matched controls (Figure 1a; Table 2). At the first checkpoint after the read the estimate is {{A_K0}}
 ({{A_K0_CI}}). The pre-trend statistic is {{A_PRE}} ({{A_PRE_CI}}) and the placebo {{A_PLAC}}
-({{A_PLAC_CI}}, n = {{A_N_PLAC}}), so the design passes both of its checks. Power is adequate: the minimum
-detectable effect is {{A_MDE}} nats, and the 90% interval ({{A_TOST}}) excludes average gains above
+({{A_PLAC_CI}}, n = {{A_N_PLAC}}), so the design passes both of its checks. Power is adequate: the minimum detectable effect is {{A_MDE}} nats, and the 90% interval of an equivalence test (which asks whether an effect is small enough to ignore), {{A_TOST}}, excludes average gains above
 {{A_TOST_UP}} nats, a {{A_TOST_UP}}-nat ceiling equal to a ~1% relative rise in the answer's probability.
 The naive before/after change of read passages, {{A_NAIVE}} ({{A_NAIVE_CI}}), is entirely the model's
 general improvement over the same checkpoints.
@@ -239,12 +221,12 @@ general improvement over the same checkpoints.
 
 <table>
 <caption>Main estimates against their baselines (main split). Event-study rows: mean change in answer
-log-probability over $k=0..8$ (nats). IRT rows: logit units at $\theta=0$. 95% bootstrap or posterior intervals.</caption>
+log-probability over $k=0,\dots,8$ (nats). IRT rows: logits, for a checkpoint of average ability; one logit multiplies the odds of a correct answer by 2.7. Intervals are 95%, from the bootstrap or the posterior.</caption>
 <thead><tr><th>Estimate</th><th class="num">Value</th><th class="num">95% interval</th><th class="num">n</th></tr></thead>
 <tbody>
 <tr><td>Naive before/after, no controls</td><td class="num">{{A_NAIVE}}</td><td class="num">{{A_NAIVE_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
 <tr><td><b>Event study (H2)</b></td><td class="num"><b>{{A_DID}}</b></td><td class="num">{{A_DID_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
-<tr><td>Pre-trend, $k\le-2$</td><td class="num">{{A_PRE}}</td><td class="num">{{A_PRE_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
+<tr><td>Pre-trend, before the read</td><td class="num">{{A_PRE}}</td><td class="num">{{A_PRE_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
 <tr><td>Placebo, fake read dates</td><td class="num">{{A_PLAC}}</td><td class="num">{{A_PLAC_CI}}</td><td class="num">{{A_N_PLAC}}</td></tr>
 <tr><td>IRT effect, 1 copy (H3)</td><td class="num">{{A_E1}}</td><td class="num">{{A_E1_CI}}</td><td class="num">{{A_N_IRT}}</td></tr>
 <tr><td>IRT effect, 3 copies</td><td class="num">{{A_E3}}</td><td class="num">{{A_E3_CI}}</td><td class="num">{{A_N_IRT}}</td></tr>
@@ -255,20 +237,17 @@ log-probability over $k=0..8$ (nats). IRT rows: logit units at $\theta=0$. 95% b
 </tbody></table>
 
 **No gain in accuracy at any copy count (H3 not supported).** The effect at one copy is {{A_E1}} logits
-({{A_E1_CI}}), {{A_E2}} ({{A_E2_CI}}) at two and {{A_E3}} ({{A_E3_CI}}) at three; the dose term is
-$\delta_1$ = {{A_D1}} ({{A_D1_CI}}). All chains converged (max split $\hat R$ = {{A_RHAT}}). The exposure
-term barely improves fit over the 2PL baseline (mean log-likelihood {{A_LL_EXP}} vs {{A_LL_2PL}} per answer).
+({{A_E1_CI}}), {{A_E2}} ({{A_E2_CI}}) at two and {{A_E3}} ({{A_E3_CI}}) at three; the dose term $\delta_1$ is {{A_D1}} ({{A_D1_CI}}). The sampler converged: the largest split $\hat R$, which is 1.00 when independent chains agree, is {{A_RHAT}}. The exposure
+term barely improves fit over the 2PL baseline (mean log-likelihood, how well each model predicts the observed answers, {{A_LL_EXP}} vs {{A_LL_2PL}} per answer).
 No specification shows a gain; the small negative one-copy estimate is not robust across specifications
 or splits (Section 7).
 
 **Exposure explains almost none of the progress.** Reweighted to LAMBADA's composition, accuracy rises
 from {{A_ACC0}} at step 512 to {{A_ACC1}}, and the exposure-removed counterfactual tracks it almost
-exactly (Figure 1c): $M$ = {{A_M}} ({{A_M_CI}}, 400 posterior draws).
+exactly (Figure 1c). The exposure share $M$ is {{A_M}} ({{A_M_CI}}, 400 posterior draws).
 
-**H4 passes its rule, with the sign opposite to memorisation.** $\delta_2$ = {{A_D2}} ({{A_D2_CI}})
-excludes zero, so H4 is supported as registered; the effect *falls* as ability rises. Ability rises with
-training and $E$ switches on only after the read, so in one run $\delta_2$ is not separable from time since
-the read; we report it and do not interpret it further.
+**H4 passes its rule, with the sign opposite to memorisation.** The ability term $\delta_2$ is {{A_D2}} ({{A_D2_CI}}). Its interval excludes zero, so H4 is supported as registered; the effect *falls* as ability rises. Ability rises with
+training and $E$ switches on only after the read, so in one run the ability term cannot be separated from time since the read; we report it and do not interpret it further.
 
 **Accuracy and ability agree on timing (H1 not supported).** Reweighted accuracy reaches half its gain at
 step {{A_H1_A50}} and 90% at step {{A_H1_A90}}; 2PL ability at steps {{A_H1_T50}} and {{A_H1_T90}}
@@ -279,7 +258,7 @@ transfer.
 ## Robustness and Threats to Validity
 
 <table>
-<caption>Robustness of the primary estimate $\bar\tau$ (nats, 95% interval), of the IRT sign, and the copied-text positive control (nats per token).</caption>
+<caption>Robustness of the primary statistic (nats, 95% interval), of the IRT sign, and the copied-text positive control (nats per token).</caption>
 <thead><tr><th>Check</th><th class="num">Estimate</th><th class="num">95% interval</th><th class="num">n</th></tr></thead>
 <tbody>
 <tr><td>Main split (primary)</td><td class="num">{{A_DID}}</td><td class="num">{{A_DID_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
@@ -288,31 +267,27 @@ transfer.
 <tr><td>Worst-case attenuation (factor {{A_ATT}})</td><td class="num">—</td><td class="num">{{A_ATT_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
 <tr><td>Positive control: copied 13-word window<sup>†</sup></td><td class="num">{{A_SPAN_DID}}</td><td class="num">{{A_SPAN_CI}}</td><td class="num">{{A_SPAN_N}}</td></tr>
 <tr><td>IRT 1 copy, development split</td><td class="num">{{A_DEV_E1}}</td><td class="num">{{A_DEV_E1_CI}}</td><td class="num">—</td></tr>
-<tr><td>IRT shared $\delta$, real dates<sup>†</sup></td><td class="num">{{A_PLI_REAL}}</td><td class="num">{{A_PLI_REAL_CI}}</td><td class="num">{{A_N_IRT}}</td></tr>
-<tr><td>IRT shared $\delta$, placebo dates<sup>†</sup></td><td class="num">{{A_PLI_FAKE}}</td><td class="num">{{A_PLI_FAKE_CI}}</td><td class="num">{{A_PLI_N}}</td></tr>
+<tr><td>IRT, one shared exposure effect, real dates<sup>†</sup></td><td class="num">{{A_PLI_REAL}}</td><td class="num">{{A_PLI_REAL_CI}}</td><td class="num">{{A_N_IRT}}</td></tr>
+<tr><td>IRT, one shared exposure effect, placebo dates<sup>†</sup></td><td class="num">{{A_PLI_FAKE}}</td><td class="num">{{A_PLI_FAKE_CI}}</td><td class="num">{{A_PLI_N}}</td></tr>
 </tbody></table>
 <p class="tnote">† Exploratory, added after the main results were seen (Appendix A); cannot change any verdict.</p>
 
 **Second split.** The development split, analysed first and never pooled, gives {{A_DEV_DID}} nats
 ({{A_DEV_DID_CI}}, n = {{A_DEV_N}}) and a one-copy IRT effect of {{A_DEV_E1}} ({{A_DEV_E1_CI}}), consistent
-with the main split (Table 3). **Timing strata.** Pre-trends in thirds of $t_0$ are {{A_STRATA}} nats,
+with the main split (Table 3). **Timing strata.** Pre-trends in thirds of $t_0$ (passages grouped by when they were read) are {{A_STRATA}} nats,
 early to late, none flagged.
 
 **Missed exposure.** Exact search can label a read passage clean. Searching all {{A_AUD_N}} control-pool
 passages for two further 13-word windows (first and middle) flags {{A_AUD_K}} ({{A_AUD_P}}; {{A_AUD_CI}}).
-Dropping them leaves the estimate unchanged ({{A_AUD_DID}}, {{A_AUD_DID_CI}}). If a share $\pi$ of controls
-was read with the same effect, the estimate shrinks to $(1-\pi)\tau$; with $\pi$ = {{A_AUD_P}} the
-correction factor is at most {{A_ATT}}, mapping the interval to {{A_ATT_CI}} nats; even twice that $\pi$
-gives a factor of only {{A_ATT2}}. Missed exposure cannot hide a meaningful positive effect.
+Dropping them leaves the estimate unchanged ({{A_AUD_DID}}, {{A_AUD_DID_CI}}). If some share of the controls had in fact been read, with the same effect, the estimate would shrink by that share. At the audit's share of {{A_AUD_P}}, the correction factor is at most {{A_ATT}}, which maps the interval to {{A_ATT_CI}} nats; even twice that share gives a factor of only {{A_ATT2}}. Missed exposure cannot hide a meaningful positive effect.
 
 **IRT specification check.** The small negative one-copy estimate in the frozen model is secondary to
-the event study and not robust: the development split gives {{A_DEV_E1}} ({{A_DEV_E1_CI}}), and the
-simplest exposure model, one shared $\delta$, gives {{A_PLI_REAL}} ({{A_PLI_REAL_CI}}) on the real read
+the event study and not robust: the development split gives {{A_DEV_E1}} ({{A_DEV_E1_CI}}), and the simplest exposure model, with one shared exposure effect, gives {{A_PLI_REAL}} ({{A_PLI_REAL_CI}}) on the real read
 dates. The same model is unbiased on {{A_PLI_N}} never-read passages given fake read dates
 ({{A_PLI_FAKE}}, {{A_PLI_FAKE_CI}}). The sign therefore appears only once the dose and ability terms are
 added, and no specification shows a gain.
 
-**One late checkpoint.** At $k=8$ ($n$ = 496) the event-study interval lies below zero. With 13
+**One late checkpoint.** At the ninth checkpoint from the read ($k=8$, n = 496) the event-study interval lies below zero. With 13
 correlated intervals at 95%, one exclusion is expected about half the time; the pre-registered statistic
 is the window mean.
 
@@ -451,11 +426,11 @@ Changes, each logged before the results it affects (`docs/prereg_changes.md`): (
 rate, lowered after rate limiting (no effect on results); (2) the study item set and the development
 split, fixed before any study score existed; (3) at the freeze, after the development analysis and before
 any main-split analysis: full NUTS instead of variational inference for all intervals (the planned check
-failed), the effect reported at one to three copies, $M$ reweighted to LAMBADA's mix, and the decision
+failed), the effect reported at one to three copies, the exposure share reweighted to LAMBADA's mix, and the decision
 rules; (4) the same day, still before the main analysis: the missed-exposure audit, the placebo test, the
 minimum detectable effect, and the rule that H5 is tested only if H2 holds. Two analyses were added
 **after** the main results were seen and are labelled exploratory: (5) the IRT placebo
-(`src/irt/placebo.py`; one shared $\delta$, NUTS with 2 chains × 500 + 500 draws) on never-read passages
+(`src/irt/placebo.py`; one shared exposure effect; NUTS with 2 chains, each 500 warm-up and 500 kept draws) on never-read passages
 with fake read dates and, with identical settings, on the real dates; (6) the positive control, the frozen
 event study rerun unchanged on the mean per-token log-probability of each passage's copied 13-word window
 (`evals.score_cpu --span`, `event_study.run --outcome span`), reported whatever it showed.
@@ -463,8 +438,7 @@ event study rerun unchanged on the mean per-token log-probability of each passag
 ## Checks on Simulated Data {.unnumbered}
 
 `tests/test_irt_recovery.py` simulates checkpoints and items from the exposure model with known
-parameters and checks that MAP fitting recovers a shared $\delta$, $\delta\approx0$ without exposure, the
-dose and ability terms, and the counterfactual share $M$. The suite also checks the step mapping against
+parameters and checks that MAP fitting recovers a shared exposure effect, an effect near zero when nothing was read, the dose and ability terms, and the exposure share. The suite also checks the step mapping against
 GPT-NeoX's index-building code, copy counting, the split, the placebo frame and the difference-in-differences
 estimator on constructed data.
 
@@ -472,8 +446,7 @@ estimator on constructed data.
 
 All settings are in `configs/`; every output records its config hash and git commit. Event window
 $k=-5,\dots,8$; five matches per treated passage, with replacement; 2,000 bootstrap resamples; three $t_0$
-strata. Priors $\theta\sim\mathcal N(0,1)$, $b\sim\mathcal N(0,2)$, $\log a\sim\mathcal N(0,0.5)$,
-$\delta\sim\mathcal N(0,1)$. Reproduction from the repository root: `event_study.lambada_split`;
+strata. Priors, all normal with mean 0: standard deviation 1 for ability $\theta$, 2 for difficulty $b$, 0.5 for log discrimination $\log a$, and 1 for each exposure term $\delta$. Reproduction from the repository root: `event_study.lambada_split`;
 `evals.score_cpu --tag lambada_<split>`; `event_study.assemble --split <split>`; `event_study.run --split
 <split>` (and `--placebo`, `--audit`); `irt.run`; `irt.nuts_check`; `irt.placebo --which real|placebo`;
 `figures.paper_numbers`; `figures.paper_figs`; `paper/build.py`. All scoring ran on CPU.

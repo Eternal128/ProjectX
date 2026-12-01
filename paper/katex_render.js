@@ -15,7 +15,8 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
 
 const SYM = { delta: 'δ', theta: 'θ', tau: 'τ', pi: 'π', sigma: 'σ', Delta: 'Δ', mu: 'μ', alpha: 'α', beta: 'β' };
 const OPS = { approx: '≈', le: '≤', ge: '≥', sim: '∼', times: '×', in: '∈', lfloor: '⌊', rfloor: '⌋', dots: '…', ldots: '…', cdot: '·' };
-const ACC = { hat: '̂', widehat: '̂', bar: '̄', overline: '̄', tilde: '̃' };
+// accents are drawn as a spacing mark placed over the letter: combining accents sit off-centre on italic Greek
+const ACC = { hat: 'ˆ', widehat: 'ˆ', bar: '¯', overline: '¯', tilde: '˜' };
 const FUN = new Set(['log', 'exp', 'max', 'min']);
 const REL = new Set(['=', '<', '>', '+', '≈', '≤', '≥', '∼', '×', '∈']);
 
@@ -38,7 +39,7 @@ function inline(tex) {
       const name = m[1];
       if (SYM[name]) return /^[A-Z]/.test(name) ? SYM[name] : `<i>${SYM[name]}</i>`;
       if (OPS[name]) return REL.has(OPS[name]) ? ` ${OPS[name]} ` : OPS[name];
-      if (ACC[name]) { const g = group(); return g.replace(/(<i>)?([^<\s])(<\/i>)?/, (_, a, ch, b) => `${a || ''}${ch}${ACC[name]}${b || ''}`); }
+      if (ACC[name]) { const g = group(); return g.replace(/(<i>)?([^<\s])(<\/i>)?/, (_, a, ch, b) => `<span class="acc"><span class="mk">${ACC[name]}</span><span class="b">${a || ''}${ch}${b || ''}</span></span>`); }
       if (FUN.has(name)) return `\u2009${name}\u2009`;
       if (name === 'mathrm' || name === 'text') return group().replace(/<\/?i>/g, '');
       if (name === 'mathcal') return group().replace(/<\/?i>/g, '');   // plain letter: some extractors drop astral-plane glyphs such as U+1D4A9
