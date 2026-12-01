@@ -322,6 +322,23 @@ def main(argv=None) -> None:
             txt += (f" Removing the passages flagged by a 13-word window from the matching pool and rerunning the event study gives a "
                     f"post-read effect of {f2(m)} nats ({f2(lo)} to {f2(hi)}, n = {n}).")
         nums["AUDIT_RESULT"] = txt
+        if ev:
+            pi = e[0] / au["n"]
+            m, lo, hi, n = ev["did"]
+            c = 1 / (1 - pi)
+            nums["ATTEN_RESULT"] = (
+                f"**How large can the bias from missed exposure be?** If a share $\\pi$ of control passages was in fact read, "
+                f"with the same effect $\\tau$, inside the event window, the controls absorb part of the effect and the estimate "
+                f"is $(1-\\pi)\\tau$ at worst. With the audit's $\\pi$ = {pi:.1%} the correction factor is at most "
+                f"$1/(1-\\pi)$ = {c:.2f}, which turns the main interval into {f2(lo * c)} to {f2(hi * c)} nats. The audit's own "
+                f"search is exact too, so $\\pi$ is a lower bound; a true share twice as large would still give a factor of "
+                f"{1 / (1 - 2 * pi):.2f}.")
+    if ev:
+        h2 = ev["did"][1] > 0 and not ev["pretrend"][3]
+        nums["H5_RESULT"] = ("H2 holds, so H5 is tested on paraphrases (Section 7)." if h2 else
+                             "Not tested. The pre-registered rule tests transfer only when there is a gain to transfer (H2); "
+                             "with no positive effect of reading detected, there is no gain whose transfer could be measured, and we make "
+                             "no claim about H5.")
     h1 = h1_numbers(args.split)
     if h1:
         (a50, t50, d50), (a90, t90, d90) = h1["at"][0.5], h1["at"][0.9]
