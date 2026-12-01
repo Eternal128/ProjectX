@@ -17,7 +17,7 @@ from common.config import REPO_ROOT, load_config, provenance, write_parquet
 from irt.counterfactual import accuracy_curves, exposure_share
 from irt.data import from_eval_frame
 from irt.fit import fit_map, fit_svi
-from irt.models import ModelSpec, Priors
+from irt.models import ModelSpec, Priors, linear_predictor
 
 
 def main(argv=None) -> None:
@@ -60,6 +60,17 @@ def main(argv=None) -> None:
     theta = pd.DataFrame({"model": [a[0] for a in data.ability_ids], "step": [a[1] for a in data.ability_ids],
                           "theta": params["theta"], "theta_2pl": params_2pl["theta"]})
     write_parquet(theta, f"{out}/abilities.parquet", prov)
+    # per-row predictions with and without exposure, so the share of progress can be reweighted to a
+    # population whose exposure rate differs from the study sample's (the clean pool is a subsample)
+    arr = data.arrays()
+    zero = np.zeros_like(arr["E"])
+    pred = 1 / (1 + np.exp(-np.asarray(linear_predictor(params, arr["item"], arr["ability"], arr["E"], arr["n"], spec))))
+    pred_e0 = 1 / (1 + np.exp(-np.asarray(linear_predictor(params, arr["item"], arr["ability"], zero, zero, spec))))
+    rows = pd.DataFrame({"item_id": [str(data.item_ids[i]).split("::")[-1] for i in arr["item"]],
+                         "model": [data.ability_ids[j][0] for j in arr["ability"]],
+                         "step": [data.ability_ids[j][1] for j in arr["ability"]],
+                         "y": arr["y"], "E": arr["E"], "pred": pred, "pred_e0": pred_e0})
+    write_parquet(rows, f"{out}/predictions.parquet", prov)
     summary = {"provenance": prov, "stage": cfg["stage"], "exposure_share_M": shares,
                "deltas": {k: float(v) for k, v in params.items() if k.startswith("delta")},
                "delta_intervals_95": intervals}

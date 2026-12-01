@@ -194,7 +194,7 @@ def event(split=None):
 def cf(split=None):
     cfg = load_config("configs/irt.yaml")
     for sp in ([split] if split else ["main", "dev"]):
-        p = REPO_ROOT / cfg["output_dir"] / sp / "curves.parquet"
+        p = REPO_ROOT / cfg["output_dir"] / sp / "accuracy_curves.parquet"
         if p.exists():
             break
     else:
