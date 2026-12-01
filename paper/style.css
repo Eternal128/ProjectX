@@ -55,11 +55,10 @@ figure { margin: 6pt 0 8pt; text-align: center; break-inside: avoid; }
 figure img { max-width: 100%; }
 figure.wide { column-span: all; margin: 4pt 0 10pt; }
 figcaption { font-size: 9pt; line-height: 1.2; text-align: justify; margin-top: 3pt; counter-increment: fig; }
-figcaption::before { content: "Figure " counter(fig) ". "; font-style: italic; }
+.flabel { font-style: italic; }
 table { border-collapse: collapse; margin: 4pt auto 8pt; font-size: 8.5pt; break-inside: avoid; width: 100%; }
 table.wide { column-span: all; }
 caption { caption-side: top; font-size: 9pt; line-height: 1.2; text-align: justify; margin-bottom: 4pt; counter-increment: tab; }
-caption::before { content: "Table " counter(tab) ". "; font-style: italic; }
 thead th { font-variant: small-caps; font-weight: normal; }
 thead tr { border-top: 1pt solid #000; border-bottom: 0.5pt solid #000; }
 tbody tr:last-child { border-bottom: 1pt solid #000; }
@@ -76,3 +75,8 @@ math { font-size: 10pt; }
 .refs h2::before { content: none; }
 .refs p { padding-left: 10pt; text-indent: -10pt; text-align: left; font-size: 8.5pt; line-height: 1.18; margin-bottom: 3pt; hyphens: none; }
 .appendix-start { break-before: page; }
+
+/* KaTeX: match the 10pt Times body instead of KaTeX's default 1.21em */
+html body .katex { font-size: 1.0em; }
+.katex-display { margin: 5pt 0; overflow: hidden; }
+html body .katex-display > .katex { font-size: 1.0em; }

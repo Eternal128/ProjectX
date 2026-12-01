@@ -29,7 +29,7 @@ def main() -> None:
     (HERE / "paper.filled.md").write_text(text)
     html = HERE / "paper.html"
     subprocess.run(["pandoc", str(HERE / "paper.filled.md"), "-f", "markdown+tex_math_dollars+pipe_tables+raw_html+footnotes",
-                    "-t", "html5", "--mathml", "-s", "--css", "style.css", "--metadata", "pagetitle=Seen or Solved?",
+                    "-t", "html5", "--katex", "--wrap=none", "-s", "--css", "style.css", "--metadata", "pagetitle=Seen or Solved?",
                     "-o", str(html)], check=True)
     # colour author-year citations as in the ICML template: first-author surnames come from the reference
     # list itself, so only real citations are marked, and only in the body
@@ -44,7 +44,15 @@ def main() -> None:
         pat = rf"(?<![\w])(?:{alt}){co}(?:,\s+\d{{4}}[a-z]?|\s+\(\d{{4}}[a-z]?\))"
         body = re.sub(pat, lambda m: f'<span class="cite">{m.group(0)}</span>', body)
         html.write_text(body + rest)
+    # number figures and tables here: Chrome restarts CSS counters at each full-width (column-spanning) figure
+    h = html.read_text()
+    fig = iter(range(1, 100))
+    tab = iter(range(1, 100))
+    h = re.sub(r"<figcaption>", lambda m: f'<figcaption><span class="flabel">Figure {next(fig)}.</span> ', h)
+    h = re.sub(r"<caption>", lambda m: f'<caption><span class="flabel">Table {next(tab)}.</span> ', h)
+    html.write_text(h)
     root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.run(["node", str(HERE / "katex_render.js"), str(html)], check=True, env={**__import__("os").environ, "NODE_PATH": root})
     subprocess.run(["node", str(HERE / "pdf.js")], check=True, env={**__import__("os").environ, "NODE_PATH": root})
     print("wrote", HERE / "seen_or_solved.pdf")
 

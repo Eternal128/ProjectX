@@ -103,7 +103,8 @@ checkpoint at step $t$ assigns to the passage's answer word.
 **Estimand.** With $Y_{it}(1)$ and $Y_{it}(0)$ the potential outcomes with and without the passage's copies
 in training, the effect of reading $k$ checkpoints after the read, averaged over read passages, is
 $$\tau(k)=\mathbb{E}\big[\,Y_{i,\,t_{0,i}+k}(1)-Y_{i,\,t_{0,i}+k}(0)\,\big].$$
-Identification rests on three assumptions. **(A1) No anticipation** holds by construction: a checkpoint has
+*In words:* how much more confident the model is in the right answer, $k$ checkpoints after reading the
+passage, than the same model would have been had it never read it. Identification rests on three assumptions. **(A1) No anticipation** holds by construction: a checkpoint has
 trained only on earlier batches, so $Y_{it}=Y_{it}(0)$ for $t<t_{0,i}$. **(A2) Parallel trends given
 matching:** absent the read, a passage's score would have evolved like that of unread passages that were
 equally hard early in training. A2 is untestable but implies two testable predictions: read passages do
@@ -185,8 +186,10 @@ frozen before the main split (the other 80%) was analysed, once.**
 the first checkpoint at or after $t_{0,i}$). Each treated passage is matched to the five controls $C(i)$
 with the closest mean $\log p$ before 10% of training, a window that precedes every kept $t_0$. The
 passage-level effect and its average are
-$$d_i(k)=\Delta_i(k)-\tfrac{1}{|C(i)|}\textstyle\sum_{c\in C(i)}\Delta_c(k),\qquad \widehat\tau(k)=\tfrac1N\textstyle\sum_i d_i(k),$$
-where $\Delta_j(k)=\log p_j(k)-\log p_j(-1)$. Comparing each passage only with never-read controls over its
+$$\begin{aligned}d_i(k)&=\Delta_i(k)-\frac{1}{|C(i)|}\sum_{c\in C(i)}\Delta_c(k),\\ \widehat\tau(k)&=\frac1N\sum_{i=1}^{N} d_i(k),\end{aligned}$$
+where $\Delta_j(k)=\log p_j(k)-\log p_j(-1)$ is passage $j$'s change since the checkpoint before the read.
+*In words:* did the answer become more likely after the read than it did, over the same stretch of
+training, for equally hard passages the model never read? Comparing each passage only with never-read controls over its
 own checkpoints avoids the bias of two-way fixed-effects regressions under staggered treatment (Callaway
 & Sant'Anna, 2021; Sun & Abraham, 2021). The **primary statistic** is
 $\bar\tau=\frac19\sum_{k=0}^{8}\widehat\tau(k)$, with a 95% interval from 2,000 bootstrap resamples of
@@ -197,16 +200,18 @@ the treated passages' own before/after change.
 
 **Exposure item response model.** To ask how much of the *accuracy* curve reading explains, we model
 correctness $y_{it}$ directly:
-$$P(y_{it}=1)=\sigma\big(a_i(\theta_t-b_i+\delta_{it}E_{it})\big),\quad \delta_{it}=\delta_0+\delta_1\log(1+n_{it})+\delta_2\theta_t,$$
+$$\begin{aligned}P(y_{it}=1)&=\sigma\big(a_i(\theta_t-b_i+\delta_{it}E_{it})\big),\\ \delta_{it}&=\delta_0+\delta_1\log(1+n_{it})+\delta_2\,\theta_t,\end{aligned}$$
 with checkpoint ability $\theta_t\sim\mathcal N(0,1)$, difficulty $b_i$, discrimination $a_i>0$, and
 $E_{it}=1$ once the passage has been read. $\delta$ is in units of ability: $\delta=1$ makes a read item as
 easy as one standard deviation of ability across checkpoints; $\delta_1$ is the dose and $\delta_2$ the
-ability interaction. As every read passage has $n\ge1$, we report the effect $\delta_0+\delta_1\log(1+n)$ at
+ability interaction. *In words:* each checkpoint has an ability and each passage a difficulty; reading a
+passage acts as if it became $\delta$ units easier. As every read passage has $n\ge1$, we report the effect $\delta_0+\delta_1\log(1+n)$ at
 $n=1,2,3$ and $\theta=0$. The model recovered known parameters on simulated data (Appendix B). On the
 development split mean-field SVI intervals were {{A_NUTS_WMIN}}–{{A_NUTS_WMAX}}× too narrow, so all
 intervals come from full NUTS (4 chains × 1,000 draws, NumPyro; Phan et al., 2019). The **exposure share**
 is $M=(\Delta\mathrm{Acc}_{\mathrm{obs}}-\Delta\mathrm{Acc}_{E=0})/\Delta\mathrm{Acc}_{\mathrm{obs}}$ from step
-512 to 143,000, reweighted to LAMBADA's true mix (1,107 read, 3,984 unread). A standard 2PL model is the
+512 to 143,000: the share of the accuracy gain that disappears when the fitted model is told that no
+passage was ever read. It is reweighted to LAMBADA's true mix (1,107 read, 3,984 unread). A standard 2PL model is the
 baseline.
 
 **Decision rules (frozen).** **H1** accuracy and 2PL ability reach 50% or 90% of their gain ≥2
