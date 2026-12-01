@@ -24,11 +24,14 @@ def main(argv=None) -> None:
     ap.add_argument("--audit", action="store_true",
                     help="robustness: drop clean passages the missed-exposure audit found by a 13-word window "
                          "(data/exposure/clean_audit.parquet); writes to <output_dir>/<split>_audit/")
+    ap.add_argument("--placebo", action="store_true",
+                    help="validity check: a seeded half of the clean passages get the first-read steps of random exposed "
+                         "passages and are compared with the other half; writes to <output_dir>/<split>_placebo/")
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
     if args.split:
         cfg["evals_path"] = f"data/evals/lambada_{args.split}.parquet"
-        cfg["output_dir"] = f"{cfg['output_dir']}/{args.split}" + ("_audit" if args.audit else "")
+        cfg["output_dir"] = f"{cfg['output_dir']}/{args.split}" + ("_audit" if args.audit else "") + ("_placebo" if args.placebo else "")
     models_cfg = load_config(cfg["models_config"])
     tf = load_config(cfg["exposure_config"])["timing_filter"]
     total = models_cfg["training"]["total_steps"]
@@ -48,6 +51,17 @@ def main(argv=None) -> None:
         clean = clean[~clean["item_id"].isin(hit)]
 
     diff = base_difficulty(df, cfg["matching"]["difficulty_max_step_fraction"] * total)
+    if args.placebo:
+        import numpy as np
+
+        rng = np.random.default_rng(cfg["seed"])
+        order = rng.permutation(len(clean))
+        fake = clean.iloc[order[: len(clean) // 2]].copy()
+        fake["t0"] = rng.choice(exposed["t0"].to_numpy(), size=len(fake), replace=True)
+        clean = clean.iloc[order[len(clean) // 2:]]
+        exposed = fake
+        print(f"placebo: {len(exposed)} clean passages with fake first reads, {len(clean)} controls")
+        write_parquet(exposed, f"{cfg['output_dir']}/placebo_items.parquet", provenance(cfg, args.config))
     matches = match_clean(diff, exposed, clean, cfg["matching"]["clean_matches_per_item"])
 
     w, bs = cfg["window"], cfg["bootstrap"]

@@ -1,6 +1,6 @@
 {
   "TEASER_CAPTION": "LAMBADA accuracy of Pythia 410M over training (development split, 30 checkpoints), for passages found in the Pile (n = 221) and not found (n = 320); 95% bootstrap bands over passages. At step 143,000 they score 51.1% (44.8% to 57.5%) and 56.6% (51.2% to 62.2%). Reading a passage does not visibly lift the curve of read passages above the rest; this comparison is between different passages, which Section 5 replaces with each passage before and after its own read.",
-  "EVENT_RESULT": "On the development split, the mean effect of the first read on the log-probability of the answer word over the 9 checkpoints from the read onward is \u22120.03 nats (95% CI \u22120.13 to +0.07, n = 173 passages), against matched clean passages (Figure 6). At the first checkpoint after the read it is +0.07 nats (\u22120.03 to +0.17). The naive before/after change of the exposed passages alone, with no clean comparison, is +0.11 nats (+0.02 to +0.20): most of the raw rise after a read is the general improvement of the model over the same checkpoints, which the clean comparison removes. The pre-trend statistic is +0.00 nats (95% CI \u22120.10 to +0.11); its interval includes zero, so the test finds no divergence before the read. **H2 (a sharp rise after the read, with no pre-trend) is not supported** by the pre-registered rule (post-read mean above zero and no pre-trend).\n\n<figure><img src=\"figures/event.svg\" alt=\"Event study\"><figcaption>Figure 6. Change in the log-probability of the answer word for exposed passages minus their matched clean passages, by checkpoint relative to the first read (dashed line); 95% bootstrap intervals over passages.</figcaption></figure>",
+  "EVENT_RESULT": "On the development split, the mean effect of the first read on the log-probability of the answer word over the 9 checkpoints from the read onward is \u22120.03 nats (95% CI \u22120.13 to +0.07, n = 173 passages), against matched clean passages (Figure 6). At the first checkpoint after the read it is +0.07 nats (\u22120.03 to +0.17). The naive before/after change of the exposed passages alone, with no clean comparison, is +0.11 nats (+0.02 to +0.20): most of the raw rise after a read is the general improvement of the model over the same checkpoints, which the clean comparison removes. The pre-trend statistic is +0.00 nats (95% CI \u22120.10 to +0.11); its interval includes zero, so the test finds no divergence before the read. **H2 (a sharp rise after the read, with no pre-trend) is not supported** by the pre-registered rule (post-read mean above zero and no pre-trend). The design detects a post-read effect of 0.14 nats with 80% power (minimum detectable effect, 2.8 standard errors); the 90% interval \u22120.11 to +0.06 nats bounds the effects the data are compatible with. **Placebo:** clean passages given the first-read steps of random exposed passages show an effect of +0.01 nats (\u22120.09 to +0.11, n = 160), as a valid design must: its interval includes zero.\n\n<figure><img src=\"figures/event.svg\" alt=\"Event study\"><figcaption>Figure 6. Change in the log-probability of the answer word for exposed passages minus their matched clean passages, by checkpoint relative to the first read (dashed line); 95% bootstrap intervals over passages.</figcaption></figure>",
   "IRT_RESULT": "On the development split, fitted by full NUTS: $\\delta_0$ = -0.22 (95% interval -0.76 to 0.32); dose term $\\delta_1$ = 0.27 (-0.43 to 0.96); ability term $\\delta_2$ = -0.07 (-0.30 to 0.18). $\\delta$ is on the logit scale of ability: 1 makes a read item as easy as raising the model's ability by one standard deviation of the checkpoints' abilities. Because every exposed passage has at least one copy, the effect itself is read at one copy: -0.03 (95% interval -0.24 to 0.18), and +0.08 (-0.25 to 0.40) at two and +0.16 (-0.35 to 0.66) at three copies, at average ability. **H3 (positive effect that grows with copies) is not supported** by the pre-registered rule (effect at one copy and $\\delta_1$ both with intervals above zero). Chains agree: the largest split $\\hat R$ over all parameters is 1.010.",
   "SHARE_RESULT": "On the development split, the exposure IRT model attributes M = 0.3% of the accuracy gain from step 512 to step 143,000 to exposure in the study sample, which over-represents exposed passages. Reweighted to LAMBADA's real mix (1,107 dated exposed and 3,984 clean passages), accuracy rises from 0.0% to 55.4% and the share is M = 0.5% (95% interval -4.1% to 4.8%, from 400 posterior draws) (Figure 7).\n\n<figure><img src=\"figures/cf.svg\" alt=\"Counterfactual\"><figcaption>Figure 7. Observed accuracy of the study passages and the exposure IRT model's accuracy with every exposure removed; the shaded gap is the part the model attributes to exposure.</figcaption></figure>",
   "_raw": {
@@ -49,7 +49,19 @@
         ]
       },
       "n": 173,
-      "post": 8
+      "post": 8,
+      "se": 0.05014414980906671,
+      "mde": 0.14040361946538676,
+      "tost90": [
+        -0.10924054836725627,
+        0.055733704504573205
+      ],
+      "placebo": [
+        0.01297966498290264,
+        -0.08644990489666132,
+        0.10728679487751698,
+        160
+      ]
     },
     "irt": {
       "stage": "nuts",
@@ -142,5 +154,6 @@
   "H4_RESULT": "The ability term is $\\delta_2$ = -0.07 (95% interval -0.30 to 0.18); **H4 (the effect depends on ability) is not supported**, since the interval includes zero.",
   "H1_RESULT": "Accuracy (reweighted to LAMBADA's mix) reaches half of its total gain at step 4,000 and 90% at step 61,000; standard-IRT ability reaches them at steps 3,000 and 61,000 (1 and 0 checkpoints apart). **H1 (accuracy and ability disagree on when progress happens) is not supported** by the pre-registered rule (a difference of two or more checkpoints at either mark).",
   "ROBUST_STRATA": "By when the passage was first read (three equal-count bins of $t_0$), the pre-trend statistic is +0.06 nats (n = 58), -0.06 nats (n = 57), +0.00 nats (n = 58), early to late.",
-  "NUTS_CHECK": "Mean-field variational inference understated the uncertainty: on a random 300 passages, full NUTS intervals were 1.5 to 5.1 times wider than SVI's for the exposure terms. Every IRT interval reported here is therefore from full NUTS on all passages."
+  "NUTS_CHECK": "Mean-field variational inference understated the uncertainty: on a random 300 passages, full NUTS intervals were 1.5 to 5.1 times wider than SVI's for the exposure terms. Every IRT interval reported here is therefore from full NUTS on all passages.",
+  "AUDIT_RESULT": "**How clean are the clean passages?** Searching all 1,600 clean-pool passages for two more 13-word windows (the first 13 words and 13 from the middle) finds 294 (16.6% to 20.3%, 95% Wilson interval) in the Pile although their last 13 words are not: their copies differ near the end, or only part of the passage was copied. An 8-word window ending in the answer word matches 217 (12.0% to 15.3%), an upper bound that includes chance phrases. Removing the passages flagged by a 13-word window from the matching pool and rerunning the event study gives a post-read effect of \u22120.06 nats (\u22120.16 to +0.05, n = 173)."
 }

@@ -270,6 +270,8 @@ run, and we make no claim about it.
 
 {{ROBUST_STRATA}}
 
+{{AUDIT_RESULT}}
+
 {{NUTS_CHECK}}
 
 {{ROBUST_SPLIT}}

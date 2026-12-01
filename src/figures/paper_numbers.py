@@ -55,6 +55,10 @@ def event_numbers(split: str) -> dict:
     d = item_effects(df, exposed, matches, w["pre"], w["post"], w["reference"])
     post = [k for k in d.columns if k >= 0]
     did = _ci(d[post].mean(axis=1))
+    x = d[post].mean(axis=1).dropna().to_numpy()
+    rng = np.random.default_rng(1)
+    se = float(x[rng.integers(0, len(x), size=(2000, len(x)))].mean(axis=1).std())
+    mde = 2.80 * se
     # naive baseline: exposed passages' own change from k = -1, no clean comparison
     wide = df.pivot_table(index=["benchmark", "item_id"], columns="step", values="logp")
     steps = np.asarray(wide.columns)
@@ -72,7 +76,9 @@ def event_numbers(split: str) -> dict:
     flag = bool(p["pretrend_flag"])
     strata = {s: (float(r["pretrend"]), bool(r["pretrend_flag"]), int(r["n_items"])) for s, r in pre.iterrows() if s != "all"}
     return {"split": split, "did": did, "naive": nv, "k0": k0, "pretrend": (float(p["pretrend"]), float(p["pretrend_ci_low"]),
-            float(p["pretrend_ci_high"]), flag), "strata": strata, "n": int(p["n_items"]), "post": w["post"]}
+            float(p["pretrend_ci_high"]), flag), "strata": strata, "n": int(p["n_items"]), "post": w["post"],
+            "se": se, "mde": mde, "tost90": (float(did[0] - 1.645 * se), float(did[0] + 1.645 * se)),
+            "placebo": post_effect(split, "_placebo")}
 
 
 def irt_numbers(split: str) -> dict:
@@ -135,6 +141,51 @@ def h1_numbers(split: str) -> dict:
     return {"at": res, "supported": any(d >= 2 for _, _, d in res.values())}
 
 
+def post_effect(split: str, variant: str) -> tuple | None:
+    """Mean post-read effect (k = 0..post) for an event-study variant directory: '', '_audit' or '_placebo'."""
+    cfg = load_config("configs/event_study.yaml")
+    out = REPO_ROOT / cfg["output_dir"] / f"{split}{variant}"
+    if not (out / "matches.parquet").exists():
+        return None
+    w = cfg["window"]
+    df = pd.read_parquet(REPO_ROOT / f"data/evals/lambada_{split}.parquet",
+                         columns=["model", "step", "benchmark", "item_id", "logp", "tier", "t0"])
+    matches = pd.read_parquet(out / "matches.parquet")
+    if variant == "_placebo":  # the fake first reads, as event_study.run drew and saved them
+        exposed = pd.read_parquet(out / "placebo_items.parquet")[["model", "benchmark", "item_id", "t0"]]
+    else:
+        exposed = matches[["model", "benchmark", "item_id"]].drop_duplicates().merge(
+            df.drop_duplicates(["model", "benchmark", "item_id"])[["model", "benchmark", "item_id", "t0"]])
+    exposed = exposed[exposed["item_id"].isin(matches["item_id"])]
+    d = item_effects(df, exposed, matches, w["pre"], w["post"], w["reference"])
+    return _ci(d[[k for k in d.columns if k >= 0]].mean(axis=1))
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    p = k / n
+    c = (p + z * z / (2 * n)) / (1 + z * z / n)
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return c - h, c + h
+
+
+def audit_numbers(split: str) -> dict:
+    """The missed-exposure audit of the clean pool, and the event study rerun without flagged passages."""
+    p = REPO_ROOT / "data/exposure/clean_audit.parquet"
+    if not p.exists():
+        return {}
+    wide = pd.read_parquet(p).pivot_table(index="item_id", columns="window", values="count")
+    n = len(wide)
+    res = {"n": n}
+    for name, hit in [("first13", wide["first13"] > 0), ("middle13", wide["middle13"] > 0),
+                      ("either13", (wide["first13"] > 0) | (wide["middle13"] > 0)), ("last8", wide["last8"] > 0)]:
+        k = int(hit.sum())
+        res[name] = (k, *wilson(k, n))
+    did = post_effect(split, "_audit")
+    if did:
+        res["did"] = did
+    return res
+
+
 def teaser_numbers(split: str) -> dict:
     p = REPO_ROOT / f"data/evals/lambada_{split}.parquet"
     if not p.exists():
@@ -176,6 +227,13 @@ def sentences(ev: dict, ir: dict, split: str, te: dict | None = None) -> dict:
                "not read causally." if flag else "its interval includes zero, so the test finds no divergence before the read.")
             + (" **H2 (a sharp rise after the read, with no pre-trend) is " + ("supported" if (lo > 0 and not flag) else "not supported")
                + "** by the pre-registered rule (post-read mean above zero and no pre-trend).")
+            + (f" The design detects a post-read effect of {ev['mde']:.2f} nats with 80% power (minimum detectable effect, "
+               f"2.8 standard errors); the 90% interval {f2(ev['tost90'][0])} to {f2(ev['tost90'][1])} nats bounds the effects "
+               f"the data are compatible with.")
+            + ((lambda pl: f" **Placebo:** clean passages given the first-read steps of random exposed passages show an effect of "
+                f"{f2(pl[0])} nats ({f2(pl[1])} to {f2(pl[2])}, n = {pl[3]}), "
+                + ("as a valid design must: its interval includes zero." if pl[1] <= 0 <= pl[2] else
+                   "whose interval excludes zero, which signals a problem with the design.")) (ev["placebo"]) if ev.get("placebo") else "")
             + '\n\n<figure><img src="figures/event.svg" alt="Event study"><figcaption>Figure 6. Change in the log-probability of the '
               "answer word for exposed passages minus their matched clean passages, by checkpoint relative to the first read "
               "(dashed line); 95% bootstrap intervals over passages.</figcaption></figure>")
@@ -242,6 +300,28 @@ def main(argv=None) -> None:
         nums["NUTS_CHECK"] = (f"Mean-field variational inference understated the uncertainty: on a random {c['items']} passages, full NUTS "
                               f"intervals were {min(w.values()):.1f} to {max(w.values()):.1f} times wider than SVI's for the exposure terms. "
                               f"Every IRT interval reported here is therefore from full NUTS on all passages.")
+    if args.split == "main":
+        evd, ird = event_numbers("dev"), irt_numbers("dev")
+        if evd and ev:
+            m, lo, hi, n = evd["did"]
+            txt = (f"**A second split.** The development split, analysed first and kept apart, gives a post-read effect of "
+                   f"{f2(m)} nats ({f2(lo)} to {f2(hi)}, n = {n})")
+            if ird.get("effects") and ir.get("effects"):
+                e1 = ird["effects"]["1"]
+                txt += f" and an IRT effect at one copy of {e1[0]:+.2f} ({e1[1]:.2f} to {e1[2]:.2f})"
+            nums["ROBUST_SPLIT"] = txt + ", against the main split's numbers above."
+    au = audit_numbers(args.split)
+    if au:
+        e, l8 = au["either13"], au["last8"]
+        txt = (f"**How clean are the clean passages?** Searching all {au['n']:,} clean-pool passages for two more 13-word windows "
+               f"(the first 13 words and 13 from the middle) finds {e[0]} ({e[1]:.1%} to {e[2]:.1%}, 95% Wilson interval) in the Pile "
+               f"although their last 13 words are not: their copies differ near the end, or only part of the passage was copied. An 8-word window ending "
+               f"in the answer word matches {l8[0]} ({l8[1]:.1%} to {l8[2]:.1%}), an upper bound that includes chance phrases.")
+        if "did" in au:
+            m, lo, hi, n = au["did"]
+            txt += (f" Removing the passages flagged by a 13-word window from the matching pool and rerunning the event study gives a "
+                    f"post-read effect of {f2(m)} nats ({f2(lo)} to {f2(hi)}, n = {n}).")
+        nums["AUDIT_RESULT"] = txt
     h1 = h1_numbers(args.split)
     if h1:
         (a50, t50, d50), (a90, t90, d90) = h1["at"][0.5], h1["at"][0.9]

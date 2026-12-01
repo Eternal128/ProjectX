@@ -50,6 +50,18 @@ Added the same day, before any main-split analysis and before the audit below wa
 - **H5** is evaluated only if H2 holds: transfer can only be measured for a gain that exists. If H2 does
   not hold, H5 is reported as not testable in this design.
 
+Added the same day, still before any main-split analysis (the audit's counts were seen; no study
+result on the main split was):
+
+- **Placebo test** (`event_study.run --placebo`). Each clean passage is given the first-read step of a
+  randomly drawn exposed passage (seeded permutation) and run through the same event study against the
+  other clean passages. The method is valid only if this placebo effect's 95% interval includes zero.
+- **Minimum detectable effect.** For the H2 statistic, the effect size the design detects with 80% power
+  at the 5% level, MDE = 2.80 × the bootstrap standard error, and the two one-sided 90% bound, so a null
+  result states which effects it rules out. No equivalence margin is chosen after the fact.
+- **Identification, stated.** No anticipation holds by construction (a checkpoint cannot depend on
+  batches it has not trained on); parallel trends is tested by the pre-trend test and the placebo.
+
 ## Phase 0 go / no-go decision
 
 To be decided by the team at the end of week 1 (AGENTS.md, Phase 0 step 4). Evidence from the
