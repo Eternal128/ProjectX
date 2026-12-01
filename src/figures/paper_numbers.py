@@ -100,9 +100,30 @@ def irt_numbers(split: str) -> dict:
     return res
 
 
-def sentences(ev: dict, ir: dict, split: str) -> dict:
+def teaser_numbers(split: str) -> dict:
+    p = REPO_ROOT / f"data/evals/lambada_{split}.parquet"
+    if not p.exists():
+        return {}
+    df = pd.read_parquet(p, columns=["item_id", "step", "y", "tier"])
+    last = df[df["step"] == df["step"].max()]
+    return {t: _ci(last.loc[last["tier"] == t, "y"]) for t in ("confirmed", "clean")} | {"last_step": int(df["step"].max())}
+
+
+def sentences(ev: dict, ir: dict, split: str, te: dict | None = None) -> dict:
     out = {}
     tag = "development split" if split == "dev" else "main split"
+    if te:
+        (a, alo, ahi, an), (b, blo, bhi, bn) = te["confirmed"], te["clean"]
+        out["TEASER_CAPTION"] = (
+            f"LAMBADA accuracy of Pythia 410M over training ({tag}, 30 checkpoints), for passages found in the Pile "
+            f"(n = {an}) and not found (n = {bn}); 95% bootstrap bands over passages. At step {te['last_step']:,} they score "
+            f"{a:.1%} ({alo:.1%} to {ahi:.1%}) and {b:.1%} ({blo:.1%} to {bhi:.1%}). Reading a passage does not visibly "
+            f"lift the curve of read passages above the rest; this comparison is between different passages, "
+            f"which Section 5 replaces with each passage before and after its own read." if a <= bhi and b <= ahi else
+            f"LAMBADA accuracy of Pythia 410M over training ({tag}, 30 checkpoints), for passages found in the Pile "
+            f"(n = {an}) and not found (n = {bn}); 95% bootstrap bands over passages. At step {te['last_step']:,} they score "
+            f"{a:.1%} ({alo:.1%} to {ahi:.1%}) and {b:.1%} ({blo:.1%} to {bhi:.1%}); the intervals do not overlap. This "
+            f"compares different passages; Section 5 compares each passage before and after its own read.")
     if ev:
         m, lo, hi, n = ev["did"]
         nm, nlo, nhi, _ = ev["naive"]
@@ -149,11 +170,12 @@ def main(argv=None) -> None:
     ap.add_argument("--split", choices=["dev", "main"], required=True)
     args = ap.parse_args(argv)
     ev, ir = event_numbers(args.split), irt_numbers(args.split)
-    nums = sentences(ev, ir, args.split)
+    te = teaser_numbers(args.split)
+    nums = sentences(ev, ir, args.split, te)
     path = REPO_ROOT / "paper" / "numbers.json"
     old = json.loads(path.read_text()) if path.exists() else {}
     old.update(nums)
-    old["_raw"] = {"split": args.split, "event": ev, "irt": ir}
+    old["_raw"] = {"split": args.split, "event": ev, "irt": ir, "teaser": te}
     path.write_text(json.dumps(old, indent=2, default=float))
     print(json.dumps(old["_raw"], indent=2, default=float))
 
