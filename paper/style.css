@@ -1,0 +1,38 @@
+/* NeurIPS-like layout: 5.5in text column, 10pt Times-style serif, numbered sections. */
+@page { size: Letter; }
+html { font: 10pt/1.32 "Liberation Serif", "Times New Roman", Times, serif; color: #000; }
+body { margin: 0; max-width: none; }
+header#title-block-header { text-align: center; margin: 0 0 18pt; }
+h1.title { font-size: 17pt; font-weight: bold; line-height: 1.2; margin: 6pt 0 10pt; border-top: 4px solid #000; border-bottom: 1px solid #000; padding: 10pt 0; }
+p.author { margin: 0; font-size: 10pt; }
+p.date { margin: 4pt 0 0; font-size: 9pt; color: #333; }
+.abstract { margin: 14pt 0.5in 16pt; }
+.abstract h2 { text-align: center; font-size: 12pt; margin: 0 0 6pt; counter-increment: none; }
+.abstract h2::before { content: none; }
+.abstract p { text-align: justify; }
+body { counter-reset: sec; }
+h2 { font-size: 12pt; font-weight: bold; margin: 14pt 0 6pt; counter-increment: sec; counter-reset: sub; break-after: avoid; }
+h2::before { content: counter(sec) "\2002"; }
+h2.unnumbered::before { content: none; }
+h3 { font-size: 10pt; font-weight: bold; margin: 10pt 0 4pt; counter-increment: sub; break-after: avoid; }
+h3::before { content: counter(sec) "." counter(sub) "\2002"; }
+h3.unnumbered::before, h2.unnumbered + * h3::before { content: none; }
+p { margin: 0 0 6pt; text-align: justify; hyphens: auto; }
+ul, ol { margin: 0 0 6pt; padding-left: 18pt; }
+li { margin: 0 0 3pt; }
+a { color: #00007a; text-decoration: none; }
+code { font: 8.5pt "Liberation Mono", monospace; }
+figure { margin: 10pt 0; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figcaption { font-size: 9pt; text-align: left; margin-top: 4pt; }
+table { border-collapse: collapse; margin: 8pt auto; font-size: 9pt; break-inside: avoid; }
+caption { caption-side: top; font-size: 9pt; text-align: left; margin-bottom: 4pt; }
+thead tr { border-top: 1.2px solid #000; border-bottom: 0.6px solid #000; }
+tbody tr:last-child { border-bottom: 1.2px solid #000; }
+th, td { padding: 2pt 6pt; text-align: left; vertical-align: top; }
+td.num, th.num { text-align: right; }
+.pending { border: 1px dashed #b00; color: #800; padding: 4pt 6pt; margin: 6pt 0; font-size: 9pt; }
+span.pending { padding: 0 3pt; margin: 0; }
+.refs p { padding-left: 14pt; text-indent: -14pt; text-align: left; font-size: 9pt; margin-bottom: 3pt; }
+math[display="block"] { margin: 6pt 0; }
+.appendix-start { break-before: page; }

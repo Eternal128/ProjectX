@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="360.36pt" height="89.244pt" viewBox="0 0 360.36 89.244" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-01T00:19:00.899081</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 89.244 
+L 360.36 89.244 
+L 360.36 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 17.375294 75.807 
+L 78.427059 75.807 
+Q 85.210588 75.807 85.210588 69.57 
+L 85.210588 19.674 
+Q 85.210588 13.437 78.427059 13.437 
+L 17.375294 13.437 
+Q 10.591765 13.437 10.591765 19.674 
+L 10.591765 69.57 
+Q 10.591765 75.807 17.375294 75.807 
+z
+" clip-path="url(#p9c80360ba6)" style="fill: #eef4fa; stroke: #0072b2; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 107.596235 75.807 
+L 168.648 75.807 
+Q 175.431529 75.807 175.431529 69.57 
+L 175.431529 19.674 
+Q 175.431529 13.437 168.648 13.437 
+L 107.596235 13.437 
+Q 100.812706 13.437 100.812706 19.674 
+L 100.812706 69.57 
+Q 100.812706 75.807 107.596235 75.807 
+z
+" clip-path="url(#p9c80360ba6)" style="fill: #eef4fa; stroke: #0072b2; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 197.817176 75.807 
+L 258.868941 75.807 
+Q 265.652471 75.807 265.652471 69.57 
+L 265.652471 19.674 
+Q 265.652471 13.437 258.868941 13.437 
+L 197.817176 13.437 
+Q 191.033647 13.437 191.033647 19.674 
+L 191.033647 69.57 
+Q 191.033647 75.807 197.817176 75.807 
+z
+" clip-path="url(#p9c80360ba6)" style="fill: #eef4fa; stroke: #0072b2; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 288.038118 75.807 
+L 349.089882 75.807 
+Q 355.873412 75.807 355.873412 69.57 
+L 355.873412 19.674 
+Q 355.873412 13.437 349.089882 13.437 
+L 288.038118 13.437 
+Q 281.254588 13.437 281.254588 19.674 
+L 281.254588 69.57 
+Q 281.254588 75.807 288.038118 75.807 
+z
+" clip-path="url(#p9c80360ba6)" style="fill: #fdf1e3; stroke: #e69f00; stroke-width: 0.8; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle" x="47.901176" y="32.501094" transform="rotate(-0 47.901176 32.501094)">1. Search the Pile</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 6.8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif" transform="translate(19.008614 53.559504)">last 13 words of each</text>
+    <text style="font-size: 6.8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif" transform="translate(18.728645 60.834043)">passage (infini-gram)</text>
+   </g>
+   <g id="patch_6">
+    <path d="M 89.247418 44.622 
+Q 93.014371 44.622 95.886897 44.622 
+" style="fill: none; stroke: #333333; stroke-width: 0.8; stroke-linecap: round"/>
+    <path d="M 92.486897 42.922 
+L 95.886897 44.622 
+L 92.486897 46.322 
+z
+" style="fill: #333333; stroke: #333333; stroke-width: 0.8; stroke-linecap: round"/>
+   </g>
+   <g id="text_3">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle" x="138.122118" y="32.501094" transform="rotate(-0 138.122118 32.501094)">2. Date the read</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 6.8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif" transform="translate(109.983399 53.490574)">document → sample</text>
+    <!-- → training step $t_0$ -->
+    <g transform="translate(113.166118 60.805488)">
+     <text>
+      <tspan x="0" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">→</tspan>
+      <tspan x="6.796875" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'"> </tspan>
+      <tspan x="8.496094" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">t</tspan>
+      <tspan x="10.384491" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">r</tspan>
+      <tspan x="12.647903" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">a</tspan>
+      <tspan x="15.664688" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">i</tspan>
+      <tspan x="17.553085" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">n</tspan>
+      <tspan x="20.951523" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">i</tspan>
+      <tspan x="22.83992" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">n</tspan>
+      <tspan x="26.238358" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">g</tspan>
+      <tspan x="29.636795" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'"> </tspan>
+      <tspan x="31.336014" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">s</tspan>
+      <tspan x="33.981094" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">t</tspan>
+      <tspan x="35.869492" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">e</tspan>
+      <tspan x="38.886276" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'">p</tspan>
+      <tspan x="42.284714" y="-0.234375" style="font-size: 6.8px; font-family: 'Liberation Serif'"> </tspan>
+      <tspan x="43.983932" y="-0.234375" style="font-style: oblique; font-size: 6.8px; font-family: 'DejaVu Sans'">t</tspan>
+      <tspan x="46.648926" y="0.785622" style="font-size: 4.76px; font-family: 'DejaVu Sans'">0</tspan>
+     </text>
+    </g>
+   </g>
+   <g id="patch_7">
+    <path d="M 179.468359 44.622 
+Q 183.235312 44.622 186.107839 44.622 
+" style="fill: none; stroke: #333333; stroke-width: 0.8; stroke-linecap: round"/>
+    <path d="M 182.707839 42.922 
+L 186.107839 44.622 
+L 182.707839 46.322 
+z
+" style="fill: #333333; stroke: #333333; stroke-width: 0.8; stroke-linecap: round"/>
+   </g>
+   <g id="text_5">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle" x="228.343059" y="32.434453" transform="rotate(-0 228.343059 32.434453)">3. Score</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 6.8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif" transform="translate(197.096528 53.559504)">log-prob. and accuracy</text>
+    <text style="font-size: 6.8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif" transform="translate(204.548903 60.76498)">at 30 checkpoints</text>
+   </g>
+   <g id="patch_8">
+    <path d="M 269.6893 44.622 
+Q 273.456253 44.622 276.32878 44.622 
+" style="fill: none; stroke: #333333; stroke-width: 0.8; stroke-linecap: round"/>
+    <path d="M 272.92878 42.922 
+L 276.32878 44.622 
+L 272.92878 46.322 
+z
+" style="fill: #333333; stroke: #333333; stroke-width: 0.8; stroke-linecap: round"/>
+   </g>
+   <g id="text_7">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle" x="318.564" y="32.434453" transform="rotate(-0 318.564 32.434453)">4. Compare</text>
+   </g>
+   <g id="text_8">
+    <!-- before vs after $t_0$, -->
+    <g transform="translate(294.288 50.011484)">
+     <text>
+      <tspan x="0" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">b</tspan>
+      <tspan x="3.398438" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">e</tspan>
+      <tspan x="6.415222" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">f</tspan>
+      <tspan x="8.678635" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">o</tspan>
+      <tspan x="12.077072" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">r</tspan>
+      <tspan x="14.340485" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">e</tspan>
+      <tspan x="17.357269" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'"> </tspan>
+      <tspan x="19.056488" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">v</tspan>
+      <tspan x="22.454926" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">s</tspan>
+      <tspan x="25.100006" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'"> </tspan>
+      <tspan x="26.799225" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">a</tspan>
+      <tspan x="29.81601" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">f</tspan>
+      <tspan x="32.079422" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">t</tspan>
+      <tspan x="33.967819" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">e</tspan>
+      <tspan x="36.984604" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">r</tspan>
+      <tspan x="39.248016" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'"> </tspan>
+      <tspan x="46.825237" y="-0.21875" style="font-size: 6.8px; font-family: 'Liberation Serif'">,</tspan>
+      <tspan x="40.947235" y="-0.21875" style="font-style: oblique; font-size: 6.8px; font-family: 'DejaVu Sans'">t</tspan>
+      <tspan x="43.612228" y="0.801247" style="font-size: 4.76px; font-family: 'DejaVu Sans'">0</tspan>
+     </text>
+    </g>
+    <text style="font-size: 6.8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif" transform="translate(296.566 57.216961)">against matched</text>
+    <text style="font-size: 6.8px; font-family: 'Liberation Serif', 'DejaVu Serif', serif" transform="translate(298.643719 64.422438)">clean passages</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p9c80360ba6">
+   <rect x="7.2" y="7.2" width="345.96" height="74.844"/>
+  </clipPath>
+ </defs>
+</svg>
