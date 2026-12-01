@@ -11,6 +11,7 @@ valid result.
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-04 | Initial provisional thresholds committed in `configs/` (no data seen) | — | see `configs/exposure.yaml`, `configs/event_study.yaml`, `configs/benchmarks.yaml` | Repository setup. To be fixed on the development split before any main-split result. | repo setup |
 | 2026-11-15 | infini-gram request rate in `configs/exposure.yaml` | 5 per second | 2 per second, with back-off | The public API rate-limited (429) after about 2,000 queries. Operational only; no threshold or result affected. | pilot run |
+| 2026-11-30 | Event-study item set and development split (`configs/event_study.yaml: split`, `event_study.lambada_split`) | not specified | Exposed: the 1,107 dated LAMBADA passages (the timing filter then keeps 877). Clean pool: 1,600 of the 3,984 LAMBADA passages not found in the Pile, seeded. Development split: a seeded 20% of each; main split: the rest. | Exposure is almost all in LAMBADA and its copies come from books, so clean comparisons are drawn from LAMBADA too. A fixed development split lets the analysis code and thresholds be written before the main results are seen (AGENTS.md). Decided before any study scores exist. | James |
 
 ## Phase 0 go / no-go decision
 

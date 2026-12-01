@@ -8,6 +8,14 @@ exposure_config: configs/exposure.yaml
 # Results are reported stratified by t0 (AGENTS.md); number of equal-count t0 bins.
 t0_strata: 3
 
+# LAMBADA study items and their development / main split (event_study.lambada_split), fixed
+# before any study scores exist. Analysis code and thresholds are written and frozen on "dev";
+# "main" is analysed once, after the freeze (AGENTS.md, Conventions).
+split:
+  dev_fraction: 0.20
+  clean_pool: 1600   # clean LAMBADA passages scored as the matching pool (of 3,984)
+  seed: 0
+
 matching:
   clean_matches_per_item: 5
   # Base difficulty used for matching: mean logp over checkpoints before

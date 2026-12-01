@@ -1,0 +1,36 @@
+"""The LAMBADA event-study split and the running copy count."""
+import numpy as np
+import pandas as pd
+
+from event_study.assemble import running_copies
+from event_study.lambada_split import build
+
+
+def _items(n):
+    return [{"benchmark": "lambada", "item_id": f"lambada-{i}"} for i in range(n)]
+
+
+def test_split_groups_are_disjoint_seeded_and_sized():
+    first = pd.DataFrame({"item_id": [str(i) for i in range(30)],
+                          "t0": [1000.0 + i for i in range(25)] + [np.nan] * 5,
+                          "copies_verified": [1] * 30})
+    a = build(_items(200), first, dev_fraction=0.2, clean_pool=100, seed=0)
+    b = build(_items(200), first, dev_fraction=0.2, clean_pool=100, seed=0)
+    pd.testing.assert_frame_equal(a, b)
+    assert a["item_id"].is_unique
+    assert (a["tier"] == "confirmed").sum() == 25          # dated only
+    assert (a["tier"] == "clean").sum() == 100             # the pool
+    found = {f"lambada-{i}" for i in range(30)}
+    assert not set(a.loc[a["tier"] == "clean", "item_id"]) & found   # found but undated: in neither group
+    for tier, n in [("confirmed", 25), ("clean", 100)]:
+        g = a[a["tier"] == tier]
+        assert (g["split"] == "dev").sum() == round(0.2 * n)
+
+
+def test_running_copies_counts_reads_at_or_before_each_checkpoint():
+    dates = pd.DataFrame({"item_id": ["7", "7", "7", "8"], "step": [100, 300, -1, 50],
+                          "verified": [True, True, True, False]})
+    n = running_copies(dates, pd.Series(["lambada-7", "lambada-8"]), [99, 100, 299, 300, 400])
+    got = n[n["item_id"] == "lambada-7"]["n"].tolist()
+    assert got == [0, 1, 1, 2, 2]                          # step -1 (never trained) is not a copy
+    assert n[n["item_id"] == "lambada-8"]["n"].eq(0).all()  # unverified copies do not count

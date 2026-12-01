@@ -19,8 +19,13 @@ from exposure.step_mapping import passes_timing_filter
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default="configs/event_study.yaml")
+    ap.add_argument("--split", choices=["dev", "main"], default=None,
+                    help="LAMBADA study split: reads data/evals/lambada_<split>.parquet, writes <output_dir>/<split>/")
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
+    if args.split:
+        cfg["evals_path"] = f"data/evals/lambada_{args.split}.parquet"
+        cfg["output_dir"] = f"{cfg['output_dir']}/{args.split}"
     models_cfg = load_config(cfg["models_config"])
     tf = load_config(cfg["exposure_config"])["timing_filter"]
     total = models_cfg["training"]["total_steps"]

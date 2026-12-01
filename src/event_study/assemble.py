@@ -1,0 +1,61 @@
+"""Join the LAMBADA study scores with their exposure dates: data/evals/lambada_<split>.parquet.
+
+    python -m event_study.assemble --split dev
+
+Reads data/evals/pilot/<model>/lambada_<split>/step*.parquet (evals.score_cpu --tag lambada_<split>)
+and data/exposure/lambada_split.parquet, and fills the eval schema's exposure columns:
+tier, t0 (first-exposure step) and n, the running copy count at each checkpoint (verified copies
+read at or before that step, from data/exposure/lambada_all_dates.parquet).
+"""
+from __future__ import annotations
+
+import argparse
+
+import numpy as np
+import pandas as pd
+
+from common.config import REPO_ROOT, provenance, write_parquet
+from evals.schema import EVAL_COLUMNS
+
+
+def running_copies(dates: pd.DataFrame, items: pd.Series, steps: list[int]) -> pd.DataFrame:
+    """n per (item_id, step): verified copies whose training step is at or before the checkpoint."""
+    v = dates[dates["verified"] & (dates["step"] > 0)].copy()
+    v["item_id"] = "lambada-" + v["item_id"].astype(str)
+    by_item = v.groupby("item_id")["step"].apply(lambda s: np.sort(s.to_numpy()))
+    rows = []
+    for i in items:
+        b = by_item.get(i, np.array([], dtype=int))
+        rows += [(i, s, int(np.searchsorted(b, s, side="right"))) for s in steps]
+    return pd.DataFrame(rows, columns=["item_id", "step", "n"])
+
+
+def assemble(split: str, model: str = "pythia-410m") -> pd.DataFrame:
+    files = sorted((REPO_ROOT / "data" / "evals" / "pilot" / model / f"lambada_{split}").glob("step*.parquet"))
+    if not files:
+        raise SystemExit(f"no scores for split {split}: run evals.score_cpu --tag lambada_{split}")
+    df = pd.concat([pd.read_parquet(f) for f in files]).drop(columns=["tier", "t0", "n"])
+    meta = pd.read_parquet(REPO_ROOT / "data" / "exposure" / "lambada_split.parquet")
+    meta = meta[meta["split"] == split]
+    df = df.merge(meta[["item_id", "tier", "t0"]], on="item_id", how="inner")
+    dates = pd.read_parquet(REPO_ROOT / "data" / "exposure" / "lambada_all_dates.parquet", columns=["item_id", "step", "verified"])
+    n = running_copies(dates, meta["item_id"], sorted(df["step"].unique().tolist()))
+    df = df.merge(n, on=["item_id", "step"], how="left")
+    return df[EVAL_COLUMNS].sort_values(["item_id", "step"]).reset_index(drop=True)
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--split", choices=["dev", "main"], required=True)
+    ap.add_argument("--model", default="pythia-410m")
+    args = ap.parse_args(argv)
+    df = assemble(args.split, args.model)
+    out = f"data/evals/lambada_{args.split}.parquet"
+    write_parquet(df, out, provenance({"split": args.split, "model": args.model}))
+    steps = df.groupby("item_id")["step"].nunique()
+    print(f"wrote {out}: {df['item_id'].nunique()} items, {df['step'].nunique()} checkpoints "
+          f"(items with every checkpoint: {(steps == steps.max()).sum()})")
+
+
+if __name__ == "__main__":
+    main()
