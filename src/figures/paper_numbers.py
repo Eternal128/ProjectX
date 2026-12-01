@@ -82,7 +82,8 @@ def irt_numbers(split: str) -> dict:
         return {}
     s = json.loads((out / "summary.json").read_text())
     res = {"stage": s["stage"], "deltas": s["deltas"], "intervals": s.get("delta_intervals_95", {}),
-           "M_sample": next(iter(s["exposure_share_M"].values()))}
+           "M_sample": next(iter(s["exposure_share_M"].values())), "effects": s.get("effect_at_copies_theta0", {}),
+           "rhat": s.get("nuts_split_rhat_max", {})}
     pr = out / "predictions.parquet"
     if pr.exists():
         r = pd.read_parquet(pr)
@@ -97,7 +98,41 @@ def irt_numbers(split: str) -> dict:
         d_obs, d_e0 = g["obs"].iloc[-1] - g["obs"].iloc[0], g["e0"].iloc[-1] - g["e0"].iloc[0]
         res["M_lambada"] = float((d_obs - d_e0) / d_obs)
         res["acc_first_last"] = (float(g["obs"].iloc[0]), float(g["obs"].iloc[-1]))
+        dr = out / "e0_draws.parquet"
+        if dr.exists():
+            w_cl = (POP_CLEAN / POP_EXPOSED) * n_exp / n_cl
+            dd = pd.read_parquet(dr).pivot_table(index="draw", columns="when", values=["exposed", "clean"])
+            e0 = lambda when: (n_exp * dd[("exposed", when)] + w_cl * n_cl * dd[("clean", when)]) / (n_exp + w_cl * n_cl)
+            m = (d_obs - (e0("last") - e0("first"))) / d_obs
+            res["M_lambada_ci"] = [float(m.quantile(0.025)), float(m.quantile(0.975))]
     return res
+
+
+def h1_numbers(split: str) -> dict:
+    """H1 (pre-registered rule, docs/prereg_changes.md 2026-12-01): normalise accuracy (reweighted to
+    LAMBADA's mix) and standard-2PL ability to [0, 1] over the 30 checkpoints; find the checkpoint where
+    each first reaches 50% and 90% of its total gain; H1 holds if either differs by 2 or more checkpoints."""
+    cfg = load_config("configs/irt.yaml")
+    out = REPO_ROOT / cfg["output_dir"] / split
+    if not (out / "abilities.parquet").exists() or not (out / "predictions.parquet").exists():
+        return {}
+    th = pd.read_parquet(out / "abilities.parquet").sort_values("step")
+    r = pd.read_parquet(out / "predictions.parquet")
+    meta = pd.read_parquet(REPO_ROOT / "data/exposure/lambada_split.parquet")
+    meta = meta[meta["split"] == split].set_index("item_id")["tier"]
+    r["tier"] = r["item_id"].map(meta)
+    n_exp, n_cl = (meta == "confirmed").sum(), (meta == "clean").sum()
+    r["w"] = np.where(r["tier"] == "clean", (POP_CLEAN / POP_EXPOSED) * n_exp / n_cl, 1.0)
+    acc = r.groupby("step").apply(lambda x: np.average(x["y"], weights=x["w"])).sort_index()
+    steps = acc.index.to_numpy()
+    def norm(v):
+        v = np.asarray(v, float)
+        return (v - v[0]) / (v[-1] - v[0])
+    a, t = norm(acc.to_numpy()), norm(th.set_index("step").loc[steps, "theta_2pl"].to_numpy())
+    def first(v, q):
+        return int(np.argmax(v >= q))
+    res = {q: (int(steps[first(a, q)]), int(steps[first(t, q)]), abs(first(a, q) - first(t, q))) for q in (0.5, 0.9)}
+    return {"at": res, "supported": any(d >= 2 for _, _, d in res.values())}
 
 
 def teaser_numbers(split: str) -> dict:
@@ -139,9 +174,16 @@ def sentences(ev: dict, ir: dict, split: str, te: dict | None = None) -> dict:
             f"The pre-trend statistic is {f2(pt)} nats (95% CI {f2(plo)} to {f2(phi)}); "
             + ("its interval excludes zero, so exposed passages were already diverging before the read and this estimate is "
                "not read causally." if flag else "its interval includes zero, so the test finds no divergence before the read.")
+            + (" **H2 (a sharp rise after the read, with no pre-trend) is " + ("supported" if (lo > 0 and not flag) else "not supported")
+               + "** by the pre-registered rule (post-read mean above zero and no pre-trend).")
             + '\n\n<figure><img src="figures/event.svg" alt="Event study"><figcaption>Figure 6. Change in the log-probability of the '
               "answer word for exposed passages minus their matched clean passages, by checkpoint relative to the first read "
               "(dashed line); 95% bootstrap intervals over passages.</figcaption></figure>")
+    if ev and ev.get("strata"):
+        st = ev["strata"]
+        out["ROBUST_STRATA"] = ("By when the passage was first read (three equal-count bins of $t_0$), the pre-trend statistic is "
+                                + ", ".join(f"{v[0]:+.2f} nats (n = {v[2]}{', flagged' if v[1] else ''})" for v in st.values())
+                                + ", early to late.")
     if ir:
         d = ir["deltas"]
         iv = ir["intervals"]
@@ -149,16 +191,37 @@ def sentences(ev: dict, ir: dict, split: str, te: dict | None = None) -> dict:
         for k, name in [("delta_1", "dose"), ("delta_2", "ability")]:
             if k in d:
                 parts.append(f"{name} term $\\delta_{k[-1]}$ = {d[k]:.2f}" + (f" ({iv[k][0]:.2f} to {iv[k][1]:.2f})" if k in iv else ""))
-        out["IRT_RESULT"] = (f"On the {tag}, stage `{ir['stage']}`: " + "; ".join(parts) + ". $\\delta$ is on the logit scale of "
-                             "ability: a value of 1 makes a read item as easy as raising the model's ability by one standard "
-                             "deviation of the checkpoints' abilities.")
+        eff = ir.get("effects", {})
+        txt = (f"On the {tag}, fitted by {'full NUTS' if ir['stage'] == 'nuts' else ir['stage']}: " + "; ".join(parts) + ". "
+               "$\\delta$ is on the logit scale of ability: 1 makes a read item as easy as raising the model's ability by one "
+               "standard deviation of the checkpoints' abilities.")
+        if eff:
+            e1, e2, e3 = eff["1"], eff["2"], eff["3"]
+            txt += (f" Because every exposed passage has at least one copy, the effect itself is read at one copy: "
+                    f"{e1[0]:+.2f} (95% interval {e1[1]:.2f} to {e1[2]:.2f}), and {e2[0]:+.2f} ({e2[1]:.2f} to {e2[2]:.2f}) at two "
+                    f"and {e3[0]:+.2f} ({e3[1]:.2f} to {e3[2]:.2f}) at three copies, at average ability.")
+            d1 = iv.get("delta_1")
+            h3 = e1[1] > 0 and d1 is not None and d1[0] > 0
+            txt += (" **H3 (positive effect that grows with copies) is " + ("supported" if h3 else "not supported") + "** by the "
+                    "pre-registered rule (effect at one copy and $\\delta_1$ both with intervals above zero).")
+            d2 = iv.get("delta_2")
+            if d2 is not None:
+                h4 = d2[0] > 0 or d2[1] < 0
+                out["H4_RESULT"] = (f"The ability term is $\\delta_2$ = {d['delta_2']:+.2f} (95% interval {d2[0]:.2f} to {d2[1]:.2f}); "
+                                    f"**H4 (the effect depends on ability) is {'supported' if h4 else 'not supported'}**, since the interval "
+                                    f"{'excludes' if h4 else 'includes'} zero.")
+        if ir.get("rhat"):
+            txt += f" Chains agree: the largest split $\\hat R$ over all parameters is {max(ir['rhat'].values()):.3f}."
+        out["IRT_RESULT"] = txt
         if "M_lambada" in ir:
             a0, a1 = ir["acc_first_last"]
             out["SHARE_RESULT"] = (
                 f"On the {tag}, the exposure IRT model attributes M = {ir['M_sample']:.1%} of the accuracy gain from step 512 to "
                 f"step 143,000 to exposure in the study sample, which over-represents exposed passages. Reweighted to LAMBADA's "
                 f"real mix ({POP_EXPOSED:,} dated exposed and {POP_CLEAN:,} clean passages), accuracy rises from {a0:.1%} to "
-                f"{a1:.1%} and the share is M = {ir['M_lambada']:.1%} (Figure 7)."
+                f"{a1:.1%} and the share is M = {ir['M_lambada']:.1%}"
+                + (f" (95% interval {ir['M_lambada_ci'][0]:.1%} to {ir['M_lambada_ci'][1]:.1%}, from 400 posterior draws)" if "M_lambada_ci" in ir else "")
+                + " (Figure 7)."
                 '\n\n<figure><img src="figures/cf.svg" alt="Counterfactual"><figcaption>Figure 7. Observed accuracy of the study '
                 "passages and the exposure IRT model's accuracy with every exposure removed; the shaded gap is the part "
                 "the model attributes to exposure.</figcaption></figure>")
@@ -172,10 +235,24 @@ def main(argv=None) -> None:
     ev, ir = event_numbers(args.split), irt_numbers(args.split)
     te = teaser_numbers(args.split)
     nums = sentences(ev, ir, args.split, te)
+    nc = REPO_ROOT / load_config("configs/irt.yaml")["output_dir"] / args.split / "nuts_check.json"
+    if nc.exists():
+        c = json.loads(nc.read_text())
+        w = c["nuts_over_svi_width"]
+        nums["NUTS_CHECK"] = (f"Mean-field variational inference understated the uncertainty: on a random {c['items']} passages, full NUTS "
+                              f"intervals were {min(w.values()):.1f} to {max(w.values()):.1f} times wider than SVI's for the exposure terms. "
+                              f"Every IRT interval reported here is therefore from full NUTS on all passages.")
+    h1 = h1_numbers(args.split)
+    if h1:
+        (a50, t50, d50), (a90, t90, d90) = h1["at"][0.5], h1["at"][0.9]
+        nums["H1_RESULT"] = (f"Accuracy (reweighted to LAMBADA's mix) reaches half of its total gain at step {a50:,} and 90% at step "
+                             f"{a90:,}; standard-IRT ability reaches them at steps {t50:,} and {t90:,} ({d50} and {d90} checkpoints apart). "
+                             f"**H1 (accuracy and ability disagree on when progress happens) is {'supported' if h1['supported'] else 'not supported'}** "
+                             f"by the pre-registered rule (a difference of two or more checkpoints at either mark).")
     path = REPO_ROOT / "paper" / "numbers.json"
     old = json.loads(path.read_text()) if path.exists() else {}
     old.update(nums)
-    old["_raw"] = {"split": args.split, "event": ev, "irt": ir, "teaser": te}
+    old["_raw"] = {"split": args.split, "event": ev, "irt": ir, "teaser": te, "h1": h1}
     path.write_text(json.dumps(old, indent=2, default=float))
     print(json.dumps(old["_raw"], indent=2, default=float))
 

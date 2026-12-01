@@ -24,6 +24,8 @@ matching:
   difficulty_max_step_fraction: 0.10
   with_replacement: true
 
+# Primary H2 statistic (frozen 2026-12-01): the mean of d_i(k) over k = 0 .. post, item bootstrap.
+# H2 holds if its 95% interval is above zero and the pre-trend is not flagged.
 window:
   pre: 5      # event times -5 .. -1  (in checkpoints)
   post: 8     # event times  0 .. 8

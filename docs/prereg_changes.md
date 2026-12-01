@@ -13,6 +13,33 @@ valid result.
 | 2026-11-15 | infini-gram request rate in `configs/exposure.yaml` | 5 per second | 2 per second, with back-off | The public API rate-limited (429) after about 2,000 queries. Operational only; no threshold or result affected. | pilot run |
 | 2026-11-30 | Event-study item set and development split (`configs/event_study.yaml: split`, `event_study.lambada_split`) | not specified | Exposed: the 1,107 dated LAMBADA passages (the timing filter then keeps 877). Clean pool: 1,600 of the 3,984 LAMBADA passages not found in the Pile, seeded. Development split: a seeded 20% of each; main split: the rest. | Exposure is almost all in LAMBADA and its copies come from books, so clean comparisons are drawn from LAMBADA too. A fixed development split lets the analysis code and thresholds be written before the main results are seen (AGENTS.md). Decided before any study scores exist. | James |
 
+## Analysis freeze (2026-12-01, before any main-split analysis)
+
+Written after running the analysis on the development split (221 exposed, 320 clean LAMBADA passages,
+Pythia 410M, 30 checkpoints) and before running anything on the main split (whose scores were being
+computed but not analysed). Development results that were seen: event study, mean post-read effect
+−0.03 nats (95% CI −0.13 to +0.07, n = 173), pre-trend +0.00 (−0.10 to +0.11, not flagged); IRT with
+dose and ability terms by full NUTS, effect at one copy −0.03 (−0.24 to +0.18).
+
+| What | Old | New (frozen) | Reason |
+| --- | --- | --- | --- |
+| IRT fitting for the main analysis (`configs/irt.yaml: stage`) | SVI for intervals, NUTS on a 300-item subset to confirm | Full NUTS on every item (4 chains, 1,000 warm-up, 1,000 samples), dose and ability terms on | On dev the step-4 check failed: NUTS intervals were 1.6 to 5.2 times wider than mean-field SVI's (120-item subset). Full NUTS on all dev items ran in 83 s with split R-hat ≤ 1.01, so the confirmation method can be used throughout. SVI and the subset check are still reported. |
+| Reported exposure effect | `delta_0` | The effect at 1, 2 and 3 copies at average ability, `delta_0 + delta_1 log(1+n)`, plus each `delta` | Every exposed item has n ≥ 1, so `delta_0` alone is the effect at zero copies, an extrapolation. The model formula is unchanged. |
+| Share of progress M | study sample only | Study sample and reweighted to LAMBADA's real mix (1,107 dated exposed, 3,984 clean), steps 512 to 143,000 | The clean pool is a 1,600-passage subsample, so the study sample over-represents exposure. |
+
+Decision rules, fixed now:
+
+- **H1** holds if normalised accuracy (reweighted to LAMBADA's mix) and normalised standard-2PL ability
+  first reach 50%, or 90%, of their total gain over the 30 checkpoints two or more checkpoints apart.
+- **H2** holds if the mean of `d_i(k)` over k = 0..8 has a 95% bootstrap interval above zero and the
+  pre-trend is not flagged. `Effect(0)` and the naive before/after change are reported beside it.
+- **H3** holds if the effect at one copy and `delta_1` both have 95% intervals above zero.
+- **H4** holds if `delta_2`'s 95% interval excludes zero.
+- **H5** is not testable yet (no paraphrases); it is reported as not run.
+- Strata by t0 (three equal-count bins) are reported for H2; no stratum is used to change a verdict.
+
+The main split is analysed once with these settings. Any later change is reported as post hoc.
+
 ## Phase 0 go / no-go decision
 
 To be decided by the team at the end of week 1 (AGENTS.md, Phase 0 step 4). Evidence from the

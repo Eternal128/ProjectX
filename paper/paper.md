@@ -253,17 +253,29 @@ The event study below compares each passage with itself.
 
 {{SHARE_RESULT}}
 
-### Does the effect depend on ability, and does it transfer?
+### Does the effect depend on ability?
 
-<div class="pending">Pending. H4 (ability interaction, $\delta_2$) is estimated in the second IRT stage.
-H5 (transfer to paraphrased passages) needs paraphrases of a sample of exposed passages and has not been
-run.</div>
+{{H4_RESULT}}
+
+### Do accuracy and ability agree on when progress happens?
+
+{{H1_RESULT}}
+
+### Does the effect transfer to reworded passages?
+
+H5 needs paraphrases of a sample of exposed passages, scored at the same checkpoints. It has not been
+run, and we make no claim about it.
 
 ## Robustness
 
-<div class="pending">Pending: results by $t_0$ stratum; the deduplicated 410M run (its dates are not yet
-computed); the ten-run seed comparison as a second test of the read's effect; the development split as
-a second split for every headline number.</div>
+{{ROBUST_STRATA}}
+
+{{NUTS_CHECK}}
+
+{{ROBUST_SPLIT}}
+
+<div class="pending">Not yet run: the deduplicated 410M model (its dates are not computed) and the
+ten-run comparison as a second test of the read's effect.</div>
 
 ## Discussion and limitations
 
