@@ -62,7 +62,8 @@ experiment with hundreds of treated items, each with its own treatment date. Our
 
 <figure class="wide"><img src="figures/results.svg" alt="Main results">
 <figcaption>Reading a passage does not raise the model's confidence in its answer or its accuracy.
-**(a)** Event study (main split, {{A_N_EV}} read passages): change in log-probability of the answer word for read passages minus matched unread passages, by checkpoint relative to the first read (dashed); 95% bootstrap bands. **(b)**
+**(a)** Event study (main split, {{A_N_EV}} read passages): change in log-probability of the answer word for read passages minus matched unread passages, by checkpoint relative to the first read (dashed); 95% bootstrap bands. **(b)** The same design on the
+copied 13-word window itself, mean nats per token (exploratory positive control, Appendix A). **(c)**
 Observed LAMBADA accuracy of the study passages and the exposure IRT model's prediction with every
 exposure removed; the two curves are nearly indistinguishable.</figcaption>
 </figure>
@@ -234,6 +235,8 @@ detectable effect is {{A_MDE}} nats, and the 90% interval ({{A_TOST}}) excludes 
 The naive before/after change of read passages, {{A_NAIVE}} ({{A_NAIVE_CI}}), is entirely the model's
 general improvement over the same checkpoints.
 
+{{SPAN_RESULT}}
+
 <table>
 <caption>Main estimates against their baselines (main split). Event-study rows: mean change in answer
 log-probability over $k=0..8$ (nats). IRT rows: logit units at $\theta=0$. 95% bootstrap or posterior intervals.</caption>
@@ -260,7 +263,7 @@ or splits (Section 7).
 
 **Exposure explains almost none of the progress.** Reweighted to LAMBADA's composition, accuracy rises
 from {{A_ACC0}} at step 512 to {{A_ACC1}}, and the exposure-removed counterfactual tracks it almost
-exactly (Figure 1b): $M$ = {{A_M}} ({{A_M_CI}}, 400 posterior draws).
+exactly (Figure 1c): $M$ = {{A_M}} ({{A_M_CI}}, 400 posterior draws).
 
 **H4 passes its rule, with the sign opposite to memorisation.** $\delta_2$ = {{A_D2}} ({{A_D2_CI}})
 excludes zero, so H4 is supported as registered; the effect *falls* as ability rises. Ability rises with
@@ -276,13 +279,14 @@ transfer.
 ## Robustness and Threats to Validity
 
 <table>
-<caption>Robustness of the primary estimate $\bar\tau$ (nats, 95% interval) and of the IRT sign.</caption>
+<caption>Robustness of the primary estimate $\bar\tau$ (nats, 95% interval), of the IRT sign, and the copied-text positive control (nats per token).</caption>
 <thead><tr><th>Check</th><th class="num">Estimate</th><th class="num">95% interval</th><th class="num">n</th></tr></thead>
 <tbody>
 <tr><td>Main split (primary)</td><td class="num">{{A_DID}}</td><td class="num">{{A_DID_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
 <tr><td>Development split (replication)</td><td class="num">{{A_DEV_DID}}</td><td class="num">{{A_DEV_DID_CI}}</td><td class="num">{{A_DEV_N}}</td></tr>
 <tr><td>Controls cleaned by audit</td><td class="num">{{A_AUD_DID}}</td><td class="num">{{A_AUD_DID_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
 <tr><td>Worst-case attenuation (factor {{A_ATT}})</td><td class="num">—</td><td class="num">{{A_ATT_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
+<tr><td>Positive control: copied 13-word window<sup>†</sup></td><td class="num">{{A_SPAN_DID}}</td><td class="num">{{A_SPAN_CI}}</td><td class="num">{{A_SPAN_N}}</td></tr>
 <tr><td>IRT 1 copy, development split</td><td class="num">{{A_DEV_E1}}</td><td class="num">{{A_DEV_E1_CI}}</td><td class="num">—</td></tr>
 <tr><td>IRT shared $\delta$, real dates<sup>†</sup></td><td class="num">{{A_PLI_REAL}}</td><td class="num">{{A_PLI_REAL_CI}}</td><td class="num">{{A_N_IRT}}</td></tr>
 <tr><td>IRT shared $\delta$, placebo dates<sup>†</sup></td><td class="num">{{A_PLI_FAKE}}</td><td class="num">{{A_PLI_FAKE_CI}}</td><td class="num">{{A_PLI_N}}</td></tr>
