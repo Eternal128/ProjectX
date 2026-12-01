@@ -23,8 +23,13 @@ from irt.models import ModelSpec, Priors
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default="configs/irt.yaml")
+    ap.add_argument("--split", choices=["dev", "main"], default=None,
+                    help="LAMBADA study split: reads data/evals/lambada_<split>.parquet, writes <output_dir>/<split>/")
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
+    if args.split:
+        cfg["evals_path"] = f"data/evals/lambada_{args.split}.parquet"
+        cfg["output_dir"] = f"{cfg['output_dir']}/{args.split}"
     df = pd.read_parquet(cfg["evals_path"], columns=["model", "step", "benchmark", "item_id", "y", "t0", "n"])
     data = from_eval_frame(df)
 
