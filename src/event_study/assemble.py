@@ -30,11 +30,17 @@ def running_copies(dates: pd.DataFrame, items: pd.Series, steps: list[int]) -> p
     return pd.DataFrame(rows, columns=["item_id", "step", "n"])
 
 
-def assemble(split: str, model: str = "pythia-410m") -> pd.DataFrame:
-    files = sorted((REPO_ROOT / "data" / "evals" / "pilot" / model / f"lambada_{split}").glob("step*.parquet"))
+def assemble(split: str, model: str = "pythia-410m", outcome: str = "answer") -> pd.DataFrame:
+    """``outcome`` "answer" keeps logp, the answer word's log-probability; "span" and "seq" put the mean
+    per-token log-probability of the copied 13-word window or of the whole passage in its place
+    (evals.score_cpu --span --tag lambada_<split>_span; the exploratory positive control)."""
+    tag = f"lambada_{split}" if outcome == "answer" else f"lambada_{split}_span"
+    files = sorted((REPO_ROOT / "data" / "evals" / "pilot" / model / tag).glob("step*.parquet"))
     if not files:
-        raise SystemExit(f"no scores for split {split}: run evals.score_cpu --tag lambada_{split}")
+        raise SystemExit(f"no scores for split {split}: run evals.score_cpu --tag {tag}")
     df = pd.concat([pd.read_parquet(f) for f in files]).drop(columns=["tier", "t0", "n"])
+    if outcome != "answer":
+        df["logp"] = df[f"{outcome}_logp"]
     meta = pd.read_parquet(REPO_ROOT / "data" / "exposure" / "lambada_split.parquet")
     meta = meta[meta["split"] == split]
     df = df.merge(meta[["item_id", "tier", "t0"]], on="item_id", how="inner")
@@ -48,9 +54,10 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--split", choices=["dev", "main"], required=True)
     ap.add_argument("--model", default="pythia-410m")
+    ap.add_argument("--outcome", choices=["answer", "span", "seq"], default="answer")
     args = ap.parse_args(argv)
-    df = assemble(args.split, args.model)
-    out = f"data/evals/lambada_{args.split}.parquet"
+    df = assemble(args.split, args.model, args.outcome)
+    out = f"data/evals/lambada_{args.split}" + ("" if args.outcome == "answer" else f"_{args.outcome}") + ".parquet"
     write_parquet(df, out, provenance({"split": args.split, "model": args.model}))
     steps = df.groupby("item_id")["step"].nunique()
     print(f"wrote {out}: {df['item_id'].nunique()} items, {df['step'].nunique()} checkpoints "

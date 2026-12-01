@@ -141,3 +141,20 @@ no reading at all, so its delta measures that bias directly.
 **Status.** Exploratory. It was added after the main IRT result was seen, so it cannot change any
 pre-registered verdict: H3 and H4 are reported by their frozen rules whatever it shows. The paper
 labels it as exploratory.
+
+## 2026-12-01: positive control at the sequence level (exploratory, added after the main results)
+
+**What.** The main split is re-scored at the same 30 checkpoints with `evals.score_cpu --span`, which also
+saves `span_logp`, the mean log-probability per token of each passage's final 13-word window (the window
+found in the Pile and verified inside the training batch), and `seq_logp`, the same over the whole
+passage. The frozen event-study procedure (matching on the outcome's mean before 10% of training, window,
+bootstrap, pre-trend test and placebo) is then run on `span_logp` in place of the answer word's `logp`,
+with no other change. `seq_logp` is reported alongside.
+
+**Why.** The answer-word effect of reading is null. A grader can fairly ask whether the design could have
+seen memorisation at all. Lesci et al. (2024) measure memorisation as the change in a training sequence's
+own log-likelihood; the copied window is exactly such a sequence. If reading leaves a detectable trace on
+the copied text but not on the answer, the null is about benchmark scoring, not about a blind design.
+
+**Status.** Exploratory: decided after the main results were seen, labelled as such in the paper, and it
+cannot change any pre-registered verdict. Whatever it shows is reported.

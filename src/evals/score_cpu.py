@@ -28,13 +28,29 @@ from evals.benchmarks import load_items
 from evals.schema import EVAL_COLUMNS
 
 
-def score_items(model, tok, items, batch_tokens: int = 6000) -> list[dict]:
+def span_start(tok, prompt: str, words: int = 13) -> int:
+    """Index of the first prompt token of the passage's final ``words``-word window (the window that was
+    searched for in the Pile and verified in the training batch), counting the answer word as one word."""
+    enc = tok(prompt, return_offsets_mapping=True)
+    w = prompt.split()
+    keep = w[-(words - 1):]                       # the answer word is the 13th
+    char = len(prompt.rstrip()) - len(" ".join(keep))
+    return next(k for k, (a, b) in enumerate(enc["offset_mapping"]) if b > char)
+
+
+def score_items(model, tok, items, batch_tokens: int = 6000, span: bool = False) -> list[dict]:
+    """Score each item. With ``span``, also the mean log-probability per token of the passage's final
+    13-word window (``span_logp``) and of the whole passage (``seq_logp``), for the correct choice:
+    the sequence-level memorisation measure of the positive control (docs/prereg_changes.md)."""
     import torch
 
     # every (item, choice) is one sequence: prompt + continuation
     seqs = []
+    starts = {}
     for i, it in enumerate(items):
         ctx = tok(it["prompt"]).input_ids
+        if span:
+            starts[i] = span_start(tok, it["prompt"])
         for j, ch in enumerate(it["choices"]):
             cont = tok(ch).input_ids
             ids = (ctx + cont)[-2048:]
@@ -43,6 +59,8 @@ def score_items(model, tok, items, batch_tokens: int = 6000) -> list[dict]:
     body, head = model.base_model, model.get_output_embeddings()
     ll = np.zeros(len(seqs))
     greedy = np.zeros(len(seqs), dtype=bool)
+    span_ll = np.full(len(seqs), np.nan)
+    seq_ll = np.full(len(seqs), np.nan)
     k = 0
     with torch.inference_mode():
         while k < len(order):
@@ -67,6 +85,12 @@ def score_items(model, tok, items, batch_tokens: int = 6000) -> list[dict]:
                 logits = head(hidden[r, pos]).float()
                 ll[t] = torch.log_softmax(logits, dim=-1)[torch.arange(ncont), tgt].sum().item()
                 greedy[t] = bool((logits.argmax(-1) == tgt).all())
+                i_item, j_choice = seqs[t][0], seqs[t][1]
+                if span and j_choice == items[i_item]["answer"]:
+                    every = torch.log_softmax(head(hidden[r, : n - 1]).float(), dim=-1)[torch.arange(n - 1), torch.tensor(ids[1:])]
+                    cut = max(starts[i_item] - 1, 0)   # every[j] predicts ids[j + 1]; LAMBADA passages are never truncated
+                    span_ll[t] = every[cut:].mean().item()
+                    seq_ll[t] = every.mean().item()
             k += bs
     by_item: dict[int, list[float]] = {}
     greedy_of: dict[tuple[int, int], bool] = {}
@@ -79,7 +103,11 @@ def score_items(model, tok, items, batch_tokens: int = 6000) -> list[dict]:
         # multiple choice: right if the correct choice scores highest; greedy tasks (LAMBADA):
         # right if every token of the answer is the model's top prediction
         y = greedy_of[(i, it["answer"])] if it.get("greedy") else int(np.argmax(scores)) == it["answer"]
-        rows.append({"benchmark": it["benchmark"], "item_id": it["item_id"], "y": int(y), "logp": float(scores[it["answer"]])})
+        row = {"benchmark": it["benchmark"], "item_id": it["item_id"], "y": int(y), "logp": float(scores[it["answer"]])}
+        if span:
+            t = next(t for t, (a, b, _, _) in enumerate(seqs) if a == i and b == it["answer"])
+            row["span_logp"], row["seq_logp"] = float(span_ll[t]), float(seq_ll[t])
+        rows.append(row)
     return rows
 
 
@@ -91,6 +119,7 @@ def main(argv=None) -> None:
     ap.add_argument("--threads", type=int, default=None)
     ap.add_argument("--keep-cache", action="store_true")
     ap.add_argument("--items", default=None, help="item file (default data/raw/items.jsonl)")
+    ap.add_argument("--span", action="store_true", help="also save span_logp and seq_logp (positive control)")
     ap.add_argument("--tag", default=None, help="write to data/evals/pilot/<model>/<tag>/ (e.g. lambada)")
     args = ap.parse_args(argv)
 
@@ -127,11 +156,11 @@ def main(argv=None) -> None:
         t0 = time.time()
         model = GPTNeoXForCausalLM.from_pretrained(args.model, revision=f"step{step}", cache_dir=cache, torch_dtype=torch.float32)
         model.eval()
-        rows = score_items(model, tok, items)
+        rows = score_items(model, tok, items, span=args.span)
         df = pd.DataFrame(rows)
         df["model"], df["data_version"], df["step"] = name, ("deduped" if "deduped" in name else "standard"), step
         df["tier"], df["t0"], df["n"] = None, None, None
-        write_parquet(df[EVAL_COLUMNS], out, prov)
+        write_parquet(df[EVAL_COLUMNS + (["span_logp", "seq_logp"] if args.span else [])], out, prov)
         acc = df.groupby("benchmark")["y"].mean().round(3).to_dict()
         print(f"step{step}: {len(df)} items in {time.time() - t0:.0f}s, accuracy {acc}", flush=True)
         del model

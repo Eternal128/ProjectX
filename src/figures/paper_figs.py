@@ -33,7 +33,7 @@ BLUE, ORANGE, VERM, GREEN, GREY = "#0072B2", "#E69F00", "#D55E00", "#009E73", "#
 TOTAL = 143000
 plt.rcParams.update({"font.family": "serif", "font.serif": ["Liberation Serif", "DejaVu Serif"], "font.size": 8.5,
                      "axes.spines.top": False, "axes.spines.right": False, "axes.linewidth": 0.6,
-                     "xtick.major.width": 0.6, "ytick.major.width": 0.6, "svg.fonttype": "none"})
+                     "xtick.major.width": 0.6, "ytick.major.width": 0.6, "svg.fonttype": "path"})
 
 
 def _save(fig, name):
@@ -185,7 +185,7 @@ def seeds(ax=None):
     return True
 
 
-def event(split=None, ax=None):
+def event(split=None, ax=None, ylabel="Effect on log-prob. (nats)"):
     cfg = load_config("configs/event_study.yaml")
     for sp in ([split] if split else ["main", "dev"]):
         d = REPO_ROOT / cfg["output_dir"] / sp
@@ -204,11 +204,11 @@ def event(split=None, ax=None):
     ax.axvline(-0.5, color="#999", lw=0.7, ls="--")
     ax.fill_between(e["k"], e["ci_low"], e["ci_high"], color=BLUE, alpha=0.2, lw=0)
     ax.plot(e["k"], e["effect"], color=BLUE, marker="o", ms=3, lw=1.4)
-    ax.text(-0.35, ax.get_ylim()[1], "first read", fontsize=7.5, va="top", color="#555")
+    ax.text(-0.35, ax.get_ylim()[0], " first read", fontsize=7.5, va="bottom", color="#555")
     ax.set_xlabel("Checkpoints relative to the first read ($k$)")
-    ax.set_ylabel("Effect on log-prob. (nats)")
-    ax.set_title(f"Pythia 410M, LAMBADA, {sp} split, n = {n} exposed passages" if own else f"n = {n} read passages",
-                 fontsize=8.5 if own else 7.5, loc="left")
+    ax.set_ylabel(ylabel)
+    if own:
+        ax.set_title(f"Pythia 410M, LAMBADA, {sp} split, n = {n} exposed passages", fontsize=8.5, loc="left")
     if own:
         _save(fig, "event")
     return True
@@ -240,7 +240,7 @@ def cf(split=None, ax=None):
 
 
 def _panels(name, draws, size, letters=True):
-    fig, axes = plt.subplots(1, len(draws), figsize=size, gridspec_kw={"wspace": 0.38})
+    fig, axes = plt.subplots(1, len(draws), figsize=size, gridspec_kw={"wspace": 0.42})
     ok = [d(ax=a) for d, a in zip(draws, axes)]
     if not all(ok):
         plt.close(fig)
@@ -256,8 +256,14 @@ def data_fig():
 
 
 def results_fig():
-    """Figure 1: the event study (a) and the exposure-removed accuracy curve (b)."""
-    _panels("results", [event, cf], (6.4, 2.1))
+    """Figure 1: the event study on the answer word (a), the positive control on the copied 13-word window
+    when it has been run (b), and the exposure-removed accuracy curve (last panel)."""
+    span = (REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"] / "main_span" / "effects.parquet").exists()
+    if span:
+        ctl = lambda ax=None: event("main_span", ax=ax, ylabel="Effect on copied text (nats/token)")
+        _panels("results", [lambda ax=None: event("main", ax=ax), ctl, cf], (7.2, 2.05))
+    else:
+        _panels("results", [event, cf], (6.4, 2.1))
 
 
 FIGS = {"teaser": teaser, "method": method, "coverage": coverage, "dates": dates, "seeds": seeds, "event": event, "cf": cf, "data": data_fig, "results": results_fig}

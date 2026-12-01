@@ -8,18 +8,18 @@ author: "Project X 2026 Research Stream · University of Toronto"
 ::: abstract
 ## Abstract
 
-A benchmark score can rise during pretraining because the model became more capable or because it read
-the test and remembered it, and progress curves cannot tell the two apart. We separate them in Pythia
-410M, whose training data and exact training order are public. We locate 5,214 multiple-choice
-questions and all 5,153 LAMBADA passages in the Pile and date every copy to the optimizer step that read
-it, verified byte for byte inside that training batch. Under 1% of the multiple-choice items are present,
-against 22.7% of LAMBADA; because a seeded shuffle sets when each passage is read, each read is a natural
-experiment. In a pre-registered event study of {{A_N_EV}} read passages against difficulty-matched unread
-ones, the first read changes the log-probability of the answer word by {{A_DID}} nats (95% CI {{A_DID_CI}}),
-with no pre-trend and a null placebo; the 90% interval excludes average gains above {{A_TOST_UP}} nats.
-An exposure-aware item response model fitted by full NUTS finds no gain at one to three copies, and
-attributes {{A_M}} of LAMBADA's accuracy gain to exposure. A held-out split replicates both results. At
-this scale, the measured progress is solved, not seen.
+Contamination audits count how much of a benchmark appears in the training data, and treat that overlap
+as inflation of the score. Overlap and impact are different quantities, and only impact changes what a
+progress curve means. We measure impact directly in Pythia 410M, whose training data and exact training
+order are public: we locate 5,214 multiple-choice questions and all 5,153 LAMBADA passages in the Pile
+and date every copy to the optimizer step that read it, verified byte for byte inside that batch. A
+seeded shuffle sets when each passage is read, so each read is a natural experiment. Overlap is large for
+LAMBADA (22.7%) and near zero for the multiple-choice sets (under 1%). Impact is near zero: in a
+pre-registered event study of {{A_N_EV}} read passages against difficulty-matched unread ones, the first
+read changes the log-probability of the answer word by {{A_DID}} nats (95% CI {{A_DID_CI}}), with no
+pre-trend and a null placebo, excluding average gains above {{A_TOST_UP}} nats. {{SPAN_ABSTRACT}} An
+exposure-aware item response model attributes {{A_M}} ({{A_M_CI}}) of LAMBADA's accuracy gain to
+exposure, and a held-out split replicates the result. At one or two reads, overlap is not inflation.
 :::
 
 <p class="affil"></p>
@@ -35,12 +35,14 @@ acquired the skill, or it read the test during pretraining and recalled it. Test
 web, and web text is most of what models train on (Gao et al., 2020; Dodge et al., 2021; Elazar et al.,
 2024). A curve that mixes both reasons overstates what the model can do on questions it has never seen.
 
-Existing contamination analyses ask *whether* a test item occurs in the training data (Brown et al.,
-2020; Sainz et al., 2023) or whether a model behaves as if it did (Golchin & Surdeanu, 2024; Oren et al.,
-2024; Shi et al., 2024). Neither establishes *when* the model read the item or *whether reading it changed
-the answer*. Occurrence is not influence: one pass over one copy among 300 billion tokens may leave no
-trace. The question that matters for reading a progress curve is causal: **what did reading a test item do
-to the model's score on it?**
+Contamination audits answer a different question. They ask *whether* a test item occurs in the training
+data (Brown et al., 2020; Sainz et al., 2023) or whether a model behaves as if it did (Golchin & Surdeanu,
+2024; Oren et al., 2024; Shi et al., 2024), and report the overlap as a threat to the score. Overlap is
+an upper bound on contamination, not a measure of it: an item read once among 300 billion tokens may leave
+no trace, and an audit that counts it as inflation misdiagnoses the curve. Three quantities are routinely
+conflated: **overlap** (is the item in the data?), **construction** (could it be, given when the benchmark
+was released and how it was built?) and **lift** (did reading it raise the score?). Only lift changes what
+a progress curve means, and it is causal: **what did reading a test item do to the model's score on it?**
 
 **Because Pythia's training data and the order it was read in are public, the moment each test item was
 first read can be dated to the optimizer step, and the model's answer compared just before and just
@@ -53,36 +55,37 @@ experiment with hundreds of treated items, each with its own treatment date. Our
 - **A pre-registered causal estimate of the effect of reading.** An event study with matched controls,
   pre-trend, placebo and power analyses, and an exposure-aware item response model with full Bayesian
   uncertainty, analysed once on a held-out split (Sections 5 and 6; Figure 1; Table 2).
-- **A bounded null with its limits stated.** The first read changes the answer's log-probability by
-  {{A_DID}} nats ({{A_DID_CI}}, n = {{A_N_EV}}); exposure explains {{A_M}} ({{A_M_CI}}) of the accuracy
-  gain; missed exposure can inflate the estimate by at most {{A_ATT}}× (Section 7; Table 3).
+- **Overlap without lift.** A fifth of LAMBADA is in the Pile, yet the first read changes the answer's
+  log-probability by {{A_DID}} nats ({{A_DID_CI}}, n = {{A_N_EV}}) and exposure explains {{A_M}} of the
+  accuracy gain. {{SPAN_CONTRIB}} Missed exposure can shrink the estimate by at most a factor of {{A_ATT}}
+  (Sections 6 and 7; Tables 2 and 3).
 
 <figure class="wide"><img src="figures/results.svg" alt="Main results">
 <figcaption>Reading a passage does not raise the model's confidence in its answer or its accuracy.
-**(a)** Event study (main split): change in log-probability of the answer word for read passages minus
-matched unread passages, by checkpoint relative to the first read (dashed); 95% bootstrap bands. **(b)**
+**(a)** Event study (main split, {{A_N_EV}} read passages): change in log-probability of the answer word for read passages minus matched unread passages, by checkpoint relative to the first read (dashed); 95% bootstrap bands. **(b)**
 Observed LAMBADA accuracy of the study passages and the exposure IRT model's prediction with every
 exposure removed; the two curves are nearly indistinguishable.</figcaption>
 </figure>
 
 ## Related Work
 
-**Contamination: occurrence and effect.** Overlap between benchmarks and training data has been measured
-since GPT-3 (Brown et al., 2020) and documented in web corpora (Dodge et al., 2021; Elazar et al.,
-2024). Detection without data access relies on model behaviour: guided prompting (Golchin & Surdeanu,
+**Contamination: occurrence and effect.** The standard view is that train–test overlap leads to an
+overestimation of models' generalisation (Cheng et al., 2025). Overlap has been measured since GPT-3
+(Brown et al., 2020) and documented in web corpora (Dodge et al., 2021; Elazar et al., 2024). Detection without data access relies on model behaviour: guided prompting (Golchin & Surdeanu,
 2024), exchangeability tests (Oren et al., 2024) and low-probability token statistics such as Min-K%
-(Shi et al., 2024). Whether contamination *matters* has been studied by inserting test data into
+(Shi et al., 2024); on Pythia, such membership signals are close to chance (Duan et al., 2024). Whether contamination *matters* has been studied by inserting test data into
 pretraining on purpose: Magar & Schwartz (2022) find that BERT-scale models can exploit contaminated
 examples, and that the gain depends on model size and on how often an example is repeated; Jiang et al.
-(2024) find that ground-truth contamination at GPT-2 scale raises scores and that n-gram detection is
-noisy. These designs change training; we measure the exposure a public model actually received, at the
-step it received it.
+(2024) find that contamination inserted into GPT-2-scale pretraining raises scores and that common n-gram definitions of contamination are inadequate. Bordt et al. (2025) find that such contamination can be forgotten when training runs far beyond
+the compute-optimal token budget. These designs change training; we measure the exposure a public model
+actually received, at the step it received it.
 
 **Memorisation dynamics.** Verbatim memorisation grows log-linearly with model size, with the number of
 duplicates and with context length (Carlini et al., 2023), and is hard to predict from smaller or earlier
 models (Biderman et al., 2023b). It develops during training, and larger models memorise faster and forget
 less (Tirumala et al., 2022); examples seen early are forgotten as training continues (Jagielski et al.,
-2023). Closest to us, **Lesci et al. (2024)** estimate the causal effect of training on a sequence with a
+2023). Injecting facts into OLMo checkpoints, Chang et al. (2024) find that each exposure raises a fact's
+probability at once and that the gain then decays as a power law in training steps. Closest to us, **Lesci et al. (2024)** estimate the causal effect of training on a sequence with a
 difference-in-differences design across Pythia checkpoints, finding that memorisation is larger in larger
 models and is driven by data order and learning rate. We adapt their design from training sequences to
 *benchmark items scored as their benchmark scores them*, and ask what the effect means for measured progress.
@@ -191,8 +194,7 @@ where $\Delta_j(k)=\log p_j(k)-\log p_j(-1)$ is passage $j$'s change since the c
 *In words:* did the answer become more likely after the read than it did, over the same stretch of
 training, for equally hard passages the model never read? Comparing each passage only with never-read controls over its
 own checkpoints avoids the bias of two-way fixed-effects regressions under staggered treatment (Callaway
-& Sant'Anna, 2021; Sun & Abraham, 2021). The **primary statistic** is
-$\bar\tau=\frac19\sum_{k=0}^{8}\widehat\tau(k)$, with a 95% interval from 2,000 bootstrap resamples of
+& Sant'Anna, 2021; Sun & Abraham, 2021). The **primary statistic** $\bar\tau$ is the mean of $\hat\tau(k)$ over $k=0,\dots,8$, with a 95% interval from 2,000 bootstrap resamples of
 passages. The **pre-trend** statistic averages $d_i(k)$ over $k\le-2$. The **placebo** assigns half of the
 controls the read dates of random treated passages and compares them with the other half. The **minimum
 detectable effect** at 80% power and 5% size is 2.8 standard errors of $\bar\tau$; the **naive** baseline is
@@ -253,17 +255,17 @@ log-probability over $k=0..8$ (nats). IRT rows: logit units at $\theta=0$. 95% b
 ({{A_E1_CI}}), {{A_E2}} ({{A_E2_CI}}) at two and {{A_E3}} ({{A_E3_CI}}) at three; the dose term is
 $\delta_1$ = {{A_D1}} ({{A_D1_CI}}). All chains converged (max split $\hat R$ = {{A_RHAT}}). The exposure
 term barely improves fit over the 2PL baseline (mean log-likelihood {{A_LL_EXP}} vs {{A_LL_2PL}} per answer).
-The one-copy interval lies below zero; Section 7 shows this sign is not robust.
+No specification shows a gain; the small negative one-copy estimate is not robust across specifications
+or splits (Section 7).
 
 **Exposure explains almost none of the progress.** Reweighted to LAMBADA's composition, accuracy rises
 from {{A_ACC0}} at step 512 to {{A_ACC1}}, and the exposure-removed counterfactual tracks it almost
 exactly (Figure 1b): $M$ = {{A_M}} ({{A_M_CI}}, 400 posterior draws).
 
-**The effect varies with ability, in the wrong direction (H4 supported by rule).** $\delta_2$ =
-{{A_D2}} ({{A_D2_CI}}) excludes zero, so H4 passes its pre-registered test, but the effect *falls* as
-ability rises, the opposite of a memorisation gain that grows with skill. Since ability rises with training
-and $E$ switches on only after the read, $\delta_2$ partly measures how the effect evolves with time since
-the read; one run cannot separate the two.
+**H4 passes its rule, with the sign opposite to memorisation.** $\delta_2$ = {{A_D2}} ({{A_D2_CI}})
+excludes zero, so H4 is supported as registered; the effect *falls* as ability rises. Ability rises with
+training and $E$ switches on only after the read, so in one run $\delta_2$ is not separable from time since
+the read; we report it and do not interpret it further.
 
 **Accuracy and ability agree on timing (H1 not supported).** Reweighted accuracy reaches half its gain at
 step {{A_H1_A50}} and 90% at step {{A_H1_A90}}; 2PL ability at steps {{A_H1_T50}} and {{A_H1_T90}}
@@ -280,7 +282,7 @@ transfer.
 <tr><td>Main split (primary)</td><td class="num">{{A_DID}}</td><td class="num">{{A_DID_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
 <tr><td>Development split (replication)</td><td class="num">{{A_DEV_DID}}</td><td class="num">{{A_DEV_DID_CI}}</td><td class="num">{{A_DEV_N}}</td></tr>
 <tr><td>Controls cleaned by audit</td><td class="num">{{A_AUD_DID}}</td><td class="num">{{A_AUD_DID_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
-<tr><td>Worst-case attenuation ×{{A_ATT}}</td><td class="num">—</td><td class="num">{{A_ATT_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
+<tr><td>Worst-case attenuation (factor {{A_ATT}})</td><td class="num">—</td><td class="num">{{A_ATT_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
 <tr><td>IRT 1 copy, development split</td><td class="num">{{A_DEV_E1}}</td><td class="num">{{A_DEV_E1_CI}}</td><td class="num">—</td></tr>
 <tr><td>IRT shared $\delta$, real dates<sup>†</sup></td><td class="num">{{A_PLI_REAL}}</td><td class="num">{{A_PLI_REAL_CI}}</td><td class="num">{{A_N_IRT}}</td></tr>
 <tr><td>IRT shared $\delta$, placebo dates<sup>†</sup></td><td class="num">{{A_PLI_FAKE}}</td><td class="num">{{A_PLI_FAKE_CI}}</td><td class="num">{{A_PLI_N}}</td></tr>
@@ -299,14 +301,12 @@ was read with the same effect, the estimate shrinks to $(1-\pi)\tau$; with $\pi$
 correction factor is at most {{A_ATT}}, mapping the interval to {{A_ATT_CI}} nats; even twice that $\pi$
 gives a factor of only {{A_ATT2}}. Missed exposure cannot hide a meaningful positive effect.
 
-**The negative IRT sign.** The event study, which assumes no item curve, finds no effect of either sign,
-and the development split's IRT estimate includes zero. An exploratory check separates two explanations.
-With one shared $\delta$, a placebo giving {{A_PLI_N}} never-read passages fake read dates yields
-{{A_PLI_FAKE}} ({{A_PLI_FAKE_CI}}), so the model is unbiased when treated and control passages share a
-population; on real dates the same model gives {{A_PLI_REAL}} ({{A_PLI_REAL_CI}}), which includes zero.
-The significant negative sign appears only with the dose and ability terms. It is either a very small loss
-the event study cannot resolve, or a difference in how read and unread texts improve late in training that
-the 2PL's single curve per item assigns to reading; neither is a gain from reading.
+**IRT specification check.** The small negative one-copy estimate in the frozen model is secondary to
+the event study and not robust: the development split gives {{A_DEV_E1}} ({{A_DEV_E1_CI}}), and the
+simplest exposure model, one shared $\delta$, gives {{A_PLI_REAL}} ({{A_PLI_REAL_CI}}) on the real read
+dates. The same model is unbiased on {{A_PLI_N}} never-read passages given fake read dates
+({{A_PLI_FAKE}}, {{A_PLI_FAKE_CI}}). The sign therefore appears only once the dose and ability terms are
+added, and no specification shows a gain.
 
 **One late checkpoint.** At $k=8$ ($n$ = 496) the event-study interval lies below zero. With 13
 correlated intervals at 95%, one exclusion is expected about half the time; the pre-registered statistic
@@ -314,42 +314,49 @@ is the window mean.
 
 ## Discussion
 
-**What is progress, here?** For Pythia 410M on LAMBADA, the rise of the benchmark curve is progress in
-the sense the field intends: the model learned to predict the final word of passages it had not
-memorised. Each read passage, compared with itself before its read and with matched passages, shows no
-jump (Figure 1a), and removing exposure from the fitted model leaves the accuracy curve intact (Figure 1b).
-A fifth of the benchmark is in the training data, yet that fifth's measured progress is generalisation.
+**Overlap, construction and lift.** The three quantities separate cleanly here (Table 1, Figure 1). By
+*construction*, SciQ and PIQA were written by crowdworkers and ARC from exam collections, and under 1% of
+their items (and of a TriviaQA sample) occur in the Pile: for them, near-zero overlap is guarantee enough. By *overlap*, LAMBADA looks
+compromised: 22.7% of its passages, drawn from books, are in the training data. By *lift*, it is not:
+each read passage, compared with itself before its read and with matched passages, shows no jump, and
+removing exposure from the fitted model leaves the accuracy curve intact. An overlap audit would flag
+LAMBADA's curve as inflated by up to a fifth; the causal estimate says its progress is generalisation.
+For reading a progress curve, the question is not whether the test was seen but whether seeing it moved
+the score, and with a public data order that can be measured, not assumed.
 
-**Why reading leaves no mark.** Three established regularities predict a small effect here. *Dose:*
+**Why one or two reads leave no mark.** Three regularities predict a small effect here. *Dose:*
 memorisation rises steeply with duplicate count and model size (Carlini et al., 2023; Biderman et al.,
-2023b), and our passages were read once or twice by a 410M model. *Forgetting:* the effect of training on a
-sequence is largest right after it is seen and decays (Jagielski et al., 2023; Lesci et al., 2024); our
-estimate at $k=0$ ({{A_K0}}, {{A_K0_CI}}) allows at most a brief trace. *Task:* a LAMBADA answer is the word
-the whole passage points to, so a model that can read the passage gains little from having seen it. Our
-null is therefore not in tension with controlled contamination studies, which find gains when test items
-are inserted repeatedly or into smaller corpora (Magar & Schwartz, 2022; Jiang et al., 2024).
+2023b), and most passages were read once or twice. *Forgetting:* the gain from one exposure is immediate and then
+decays (Jagielski et al., 2023; Chang et al., 2024; Lesci et al., 2024), and Pythia 410M is trained on
+roughly 35 times its compute-optimal token budget, the regime in which Bordt et al. (2025) find
+contamination forgotten. Our first post-read checkpoint comes a median {{A_GAP}} steps
+({{A_GAP_TOK}}B tokens) after the read, and the estimate there, {{A_K0}} ({{A_K0_CI}}), allows at most a
+small trace by then. *Task:* a LAMBADA answer is the word the whole
+passage points to, so a model that can read the passage gains little from having seen it. {{SPAN_DISCUSS}}
+The null is consistent with controlled studies that find gains when test items are inserted repeatedly
+(Magar & Schwartz, 2022; Jiang et al., 2024): what matters is the dose, and here the dose is low.
 
-**What it means for evaluation.** Contamination reports usually count overlap. Overlap is not effect: the
-quantity that matters is the change in the score caused by exposure, and in an open model with a recorded
-data order it can be measured directly. The four multiple-choice sets, nearly absent from the Pile, are
-clean by construction, which is the stronger guarantee.
-
-**Limitations.** *Missed exposure* biases estimates toward zero; we bound it rather than eliminate it.
-*One benchmark and one size* carry the causal claim; memorisation grows with scale, so larger Pythia
-models may differ. *Few copies:* the dose term is estimated over 1–3 copies for most passages. *Hand
-validation* of exposure tiers was planned but not done; byte-level verification inside the batch makes
-false treatment dates unlikely, but control precision is only bounded by the audit. The deduplicated
-models and the ten-seed comparison of the same passage across runs are not yet analysed.
+**Scope and next steps.** The causal claim covers one model (Pythia 410M), one benchmark (LAMBADA, the only
+one with enough overlap) and low doses (1 to 3 copies for most passages), and it concerns *lasting* lift: a bump shorter than
+our checkpoint spacing (median {{A_GAP}} steps, IQR {{A_GAP_IQR}}) would not be seen. Two measurement
+limits apply:
+exact search misses reworded copies, which biases estimates toward zero and which the audit bounds
+(Table 3), and the planned hand validation of exposure tiers was not done, though byte-level verification
+in the batch makes false treatment dates unlikely. Each extension reuses the verified dating pipeline and
+the frozen analysis unchanged: larger Pythia models and high-copy items locate the dose at which lift
+begins; the deduplicated runs vary the dose by design; and the ten shuffle seeds, which read the same
+passage at different steps, compare a passage with itself across runs; Pythia's 1,000-step checkpoints
+allow a dense grid around each read to resolve transient lift.
 
 ## Conclusion
 
-Because Pythia's training order is public and set by a seeded shuffle, the step at which it reads each
-test passage is a random treatment date, and one training run becomes a natural experiment. Using it, a
-pre-registered analysis finds that reading a LAMBADA passage once or twice does not raise Pythia 410M's
-score on it: the event study rules out average gains above {{A_TOST_UP}} nats and exposure explains
-{{A_M}} of measured progress. Benchmark curves should be audited for the effect of exposure, not only its
-occurrence; the dating pipeline, pre-registration and every number here are rebuilt from the repository
-by one command each.
+Overlap is not inflation. Because Pythia's training order is public and set by a seeded shuffle, the step
+at which it reads each test passage is a random treatment date, and one training run becomes a natural
+experiment. A pre-registered analysis of {{A_N_EV}} read LAMBADA passages finds that one or two reads do not
+raise Pythia 410M's score: average gains above {{A_TOST_UP}} nats are excluded and exposure explains {{A_M}}
+of measured progress, although a fifth of the benchmark is in its training data. Contamination audits
+should report lift, not only overlap; the dating pipeline, the pre-registration and every number here are
+rebuilt from the repository by one command each.
 
 <div class="refs">
 
@@ -361,15 +368,23 @@ Biderman, S., Prashanth, U. S., Sutawika, L., Schoelkopf, H., Anthony, Q., Puroh
 
 Bisk, Y., Zellers, R., Le Bras, R., Gao, J., & Choi, Y. (2020). PIQA: Reasoning about physical commonsense in natural language. *AAAI*.
 
+Bordt, S., Srinivas, S., Boreiko, V., & von Luxburg, U. (2025). How much can we forget about data contamination? *ICML*. arXiv:2410.03249.
+
 Brown, T. B., et al. (2020). Language models are few-shot learners. *NeurIPS*.
 
 Callaway, B., & Sant'Anna, P. H. C. (2021). Difference-in-differences with multiple time periods. *Journal of Econometrics*, 225(2), 200–230.
 
 Carlini, N., Ippolito, D., Jagielski, M., Lee, K., Tramèr, F., & Zhang, C. (2023). Quantifying memorization across neural language models. *ICLR*.
 
+Chang, H., Park, J., Ye, S., Yang, S., Seo, Y., Chang, D.-S., & Seo, M. (2024). How do large language models acquire factual knowledge during pretraining? *NeurIPS*. arXiv:2406.11813.
+
+Cheng, Y., Chang, Y., & Wu, Y. (2025). A survey on data contamination for large language models. arXiv:2502.14425.
+
 Clark, P., et al. (2018). Think you have solved question answering? Try ARC, the AI2 reasoning challenge. arXiv:1803.05457.
 
 Dodge, J., et al. (2021). Documenting large webtext corpora: A case study on the Colossal Clean Crawled Corpus. *EMNLP*.
+
+Duan, M., Suri, A., Mireshghallah, N., Min, S., Shi, W., Zettlemoyer, L., Tsvetkov, Y., Choi, Y., Evans, D., & Hajishirzi, H. (2024). Do membership inference attacks work on large language models? *COLM*. arXiv:2402.07841.
 
 Elazar, Y., et al. (2024). What's in my big data? *ICLR*.
 

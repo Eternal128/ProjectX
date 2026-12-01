@@ -80,3 +80,10 @@ math { font-size: 10pt; }
 html body .katex { font-size: 1.0em; }
 .katex-display { margin: 5pt 0; overflow: hidden; }
 html body .katex-display > .katex { font-size: 1.0em; }
+
+/* inline math set as text in the body font (paper/katex_render.js) */
+.m { white-space: nowrap; }
+.m.long { white-space: normal; }
+.m i { font-style: italic; }
+.m sub, .m sup { font-size: 70%; line-height: 0; }
+.affil-text { text-align: left; }

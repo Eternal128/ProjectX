@@ -51,3 +51,28 @@ def test_irt_placebo_frame_uses_only_clean_passages_with_fake_dates():
     assert out.loc[out["item_id"] == "b", "t0"].tolist() == [2, 2]
     assert out.loc[out["item_id"] == "c", "t0"].isna().all()
     assert out.loc[out["item_id"] == "b", "n"].tolist() == [1.0, 1.0]
+
+
+def test_span_start_covers_the_last_13_words():
+    import glob
+
+    import pytest
+
+    transformers = pytest.importorskip("transformers")
+    from common.config import REPO_ROOT
+    from evals.score_cpu import span_start
+
+    caches = glob.glob(str(REPO_ROOT / "data" / "hf_cache*"))
+    tok = None
+    for c in caches:
+        try:
+            tok = transformers.AutoTokenizer.from_pretrained("EleutherAI/pythia-410m", cache_dir=c, local_files_only=True)
+            break
+        except Exception:
+            continue
+    if tok is None:
+        pytest.skip("no cached Pythia tokenizer")
+    prompt = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+    s = span_start(tok, prompt)
+    window = tok.decode(tok(prompt).input_ids[s:]).split()
+    assert window == prompt.split()[-12:]          # the answer word completes the 13-word window

@@ -21,6 +21,8 @@ def main(argv=None) -> None:
     ap.add_argument("--config", default="configs/event_study.yaml")
     ap.add_argument("--split", choices=["dev", "main"], default=None,
                     help="LAMBADA study split: reads data/evals/lambada_<split>.parquet, writes <output_dir>/<split>/")
+    ap.add_argument("--outcome", choices=["answer", "span", "seq"], default="answer",
+                    help="span/seq: the exploratory positive control (event_study.assemble --outcome); writes <split>_<outcome>/")
     ap.add_argument("--audit", action="store_true",
                     help="robustness: drop clean passages the missed-exposure audit found by a 13-word window "
                          "(data/exposure/clean_audit.parquet); writes to <output_dir>/<split>_audit/")
@@ -30,8 +32,10 @@ def main(argv=None) -> None:
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
     if args.split:
-        cfg["evals_path"] = f"data/evals/lambada_{args.split}.parquet"
-        cfg["output_dir"] = f"{cfg['output_dir']}/{args.split}" + ("_audit" if args.audit else "") + ("_placebo" if args.placebo else "")
+        suffix = "" if args.outcome == "answer" else f"_{args.outcome}"
+        cfg["evals_path"] = f"data/evals/lambada_{args.split}{suffix}.parquet"
+        cfg["output_dir"] = (f"{cfg['output_dir']}/{args.split}{suffix}" + ("_audit" if args.audit else "")
+                             + ("_placebo" if args.placebo else ""))
     models_cfg = load_config(cfg["models_config"])
     tf = load_config(cfg["exposure_config"])["timing_filter"]
     total = models_cfg["training"]["total_steps"]

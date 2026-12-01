@@ -523,6 +523,14 @@ def atoms(ev: dict, ir: dict, h1: dict, au: dict, te: dict, split: str) -> dict:
             c = 1 / (1 - e[0] / au["n"])
             a.update(ATT=f"{c:.2f}", ATT_CI=f"{f2(ev['did'][1] * c)} to {f2(ev['did'][2] * c)}",
                      ATT2=f"{1 / (1 - 2 * e[0] / au['n']):.2f}")
+    if ev:
+        m = pd.read_parquet(REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"] / split / "matches.parquet")
+        df = pd.read_parquet(REPO_ROOT / f"data/evals/lambada_{split}.parquet", columns=["item_id", "t0", "step"])
+        steps = np.sort(df["step"].unique())
+        t0 = df.drop_duplicates("item_id").set_index("item_id").loc[m["item_id"].unique(), "t0"].to_numpy()
+        gap = np.array([steps[np.searchsorted(steps, t, side="left")] - t for t in t0])
+        q1, med, q3 = np.percentile(gap, [25, 50, 75])
+        a.update(GAP=f"{med:,.0f}", GAP_IQR=f"{q1:,.0f}–{q3:,.0f}", GAP_TOK=f"{med * 1024 * 2049 / 1e9:.1f}")
     if te:
         a.update(TE_EXP=f"{te['confirmed'][0]:.1%}", TE_EXP_CI=ci(te["confirmed"], ".1%"), TE_N_EXP=f"{te['confirmed'][3]:,}",
                  TE_CL=f"{te['clean'][0]:.1%}", TE_CL_CI=ci(te["clean"], ".1%"), TE_N_CL=f"{te['clean'][3]:,}")
@@ -548,6 +556,49 @@ def atoms(ev: dict, ir: dict, h1: dict, au: dict, te: dict, split: str) -> dict:
         a.update(LL_EXP=f"{ll(r['pred']):.4f}", LL_2PL=f"{ll(r['pred_2pl']):.4f}", N_IRT=f"{r['item_id'].nunique():,}",
                  N_OBS=f"{len(r):,}") if "pred_2pl" in r else None
     return {f"A_{k}": v for k, v in a.items()}
+
+
+def span_slots(split: str) -> dict:
+    """The exploratory positive control (docs/prereg_changes.md): the frozen event study run on the mean
+    per-token log-probability of each passage's copied 13-word window. Prose branches on the interval."""
+    out = REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"] / f"{split}_span"
+    if not (out / "pretrend.parquet").exists():
+        return {}
+    ev = event_numbers(f"{split}_span")
+    m, lo, hi, n = ev["did"]
+    pt = ev["pretrend"]
+    ci = f"{f2(lo)} to {f2(hi)}"
+    a = {"A_SPAN_DID": f2(m), "A_SPAN_CI": ci, "A_SPAN_N": f"{n:,}", "A_SPAN_K0": f2(ev["k0"][0]),
+         "A_SPAN_K0_CI": f"{f2(ev['k0'][1])} to {f2(ev['k0'][2])}", "A_SPAN_PRE": f2(pt[0]),
+         "A_SPAN_PRE_CI": f"{f2(pt[1])} to {f2(pt[2])}", "A_SPAN_MDE": f"{ev['mde']:.3f}"}
+    if ev.get("placebo"):
+        pl = ev["placebo"]
+        a.update(A_SPAN_PLAC=f2(pl[0]), A_SPAN_PLAC_CI=f"{f2(pl[1])} to {f2(pl[2])}")
+    seen = lo > 0 and not pt[3]
+    a["SPAN_RESULT"] = (
+        "**Positive control: does the design see memorisation where it acts?** As an exploratory check "
+        "(Appendix A), we rerun the frozen event study on the mean per-token log-probability of each passage's "
+        "copied 13-word window, the text actually present in the training batch, which is how Lesci et al. (2024) "
+        f"measure memorisation. Over the same nine checkpoints it changes by {f2(m)} nats per token ({ci}, n = {n}; "
+        f"first post-read checkpoint {a['A_SPAN_K0']}, {a['A_SPAN_K0_CI']}), with pre-trend {a['A_SPAN_PRE']} "
+        f"({a['A_SPAN_PRE_CI']})" + (f" and placebo {a['A_SPAN_PLAC']} ({a['A_SPAN_PLAC_CI']})" if ev.get("placebo") else "")
+        + ". " + ("The design therefore detects reading where memorisation acts: the copied text becomes more likely, "
+                  "but the gain does not reach the answer word that the benchmark scores (Figure 1b)." if seen else
+                  ("The copied text itself shows no lasting rise either, so at this dose and checkpoint spacing the model "
+                   "retains no detectable trace of the read (Figure 1b)." if lo <= 0 <= hi else
+                   "The copied text becomes slightly less likely after the read, so the model retains no gain from it "
+                   "(Figure 1b).")))
+    a["SPAN_ABSTRACT"] = (f"The same design does detect a rise of {f2(m)} nats per token ({ci}) in the copied text itself: "
+                          "reading leaves a trace that does not reach the scored answer." if seen else
+                          f"Even the copied text itself shows no lasting rise ({f2(m)} nats per token, {ci}).")
+    a["SPAN_CONTRIB"] = ("A positive control shows the design detects memorisation of the copied text itself."
+                         if seen else "A positive control finds no lasting trace even in the copied text itself.")
+    a["SPAN_DISCUSS"] = ("The positive control locates the gap: the copied text becomes more likely after the read, "
+                         "the answer does not, so memorisation of the passage is not converted into benchmark lift."
+                         if seen else "The positive control agrees: even the copied text shows no lasting gain, so the "
+                         "read is forgotten by the next checkpoint rather than stored and left unused.")
+    a["SPAN_SEEN"] = "1" if seen else "0"
+    return a
 
 
 def main(argv=None) -> None:
@@ -638,6 +689,7 @@ def main(argv=None) -> None:
                              f"by the pre-registered rule (a difference of two or more checkpoints at either mark).")
     nums.update(framing(ev, ir, h1, args.split))
     nums.update(atoms(ev, ir, h1, au, te, args.split))
+    nums.update(span_slots(args.split))
     nums = {k: re.sub(r"(?<![\w=/#-])-(?=\d)", "\u2212", v) for k, v in nums.items()}
     path = REPO_ROOT / "paper" / "numbers.json"
     old = json.loads(path.read_text()) if path.exists() else {}
