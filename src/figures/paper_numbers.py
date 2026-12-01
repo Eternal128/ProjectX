@@ -206,11 +206,11 @@ def sentences(ev: dict, ir: dict, split: str, te: dict | None = None) -> dict:
             f"(n = {an}) and not found (n = {bn}); 95% bootstrap bands over passages. At step {te['last_step']:,} they score "
             f"{a:.1%} ({alo:.1%} to {ahi:.1%}) and {b:.1%} ({blo:.1%} to {bhi:.1%}). Reading a passage does not visibly "
             f"lift the curve of read passages above the rest; this comparison is between different passages, "
-            f"which Section 5 replaces with each passage before and after its own read." if a <= bhi and b <= ahi else
+            f"which Section 6 replaces with each passage before and after its own read." if a <= bhi and b <= ahi else
             f"LAMBADA accuracy of Pythia 410M over training ({tag}, 30 checkpoints), for passages found in the Pile "
             f"(n = {an}) and not found (n = {bn}); 95% bootstrap bands over passages. At step {te['last_step']:,} they score "
             f"{a:.1%} ({alo:.1%} to {ahi:.1%}) and {b:.1%} ({blo:.1%} to {bhi:.1%}); the intervals do not overlap. This "
-            f"compares different passages; Section 5 compares each passage before and after its own read.")
+            f"compares different passages; Section 6 compares each passage before and after its own read.")
     if ev:
         m, lo, hi, n = ev["did"]
         nm, nlo, nhi, _ = ev["naive"]
@@ -262,13 +262,18 @@ def sentences(ev: dict, ir: dict, split: str, te: dict | None = None) -> dict:
             d1 = iv.get("delta_1")
             h3 = e1[1] > 0 and d1 is not None and d1[0] > 0
             txt += (" **H3 (positive effect that grows with copies) is " + ("supported" if h3 else "not supported") + "** by the "
-                    "pre-registered rule (effect at one copy and $\\delta_1$ both with intervals above zero).")
+                    "pre-registered rule (effect at one copy and $\\delta_1$ both with intervals above zero)."
+                    + (" The one-copy interval lies below zero, a small loss rather than a gain; Section 8 discusses why we "
+                       "do not read it as harm." if e1[2] < 0 else ""))
             d2 = iv.get("delta_2")
             if d2 is not None:
                 h4 = d2[0] > 0 or d2[1] < 0
                 out["H4_RESULT"] = (f"The ability term is $\\delta_2$ = {d['delta_2']:+.2f} (95% interval {d2[0]:.2f} to {d2[1]:.2f}); "
                                     f"**H4 (the effect depends on ability) is {'supported' if h4 else 'not supported'}**, since the interval "
-                                    f"{'excludes' if h4 else 'includes'} zero.")
+                                    f"{'excludes' if h4 else 'includes'} zero."
+                                    + (" Its sign is negative: the estimated effect falls as ability rises, the opposite of a "
+                                       "memorisation gain that grows with skill. Section 8 examines it with the model-free "
+                                       "estimate and an exploratory placebo." if h4 and d["delta_2"] < 0 else ""))
         if ir.get("rhat"):
             txt += f" Chains agree: the largest split $\\hat R$ over all parameters is {max(ir['rhat'].values()):.3f}."
         out["IRT_RESULT"] = txt
@@ -287,108 +292,45 @@ def sentences(ev: dict, ir: dict, split: str, te: dict | None = None) -> dict:
     return out
 
 
+def irt_placebo(split: str) -> dict:
+    """The exploratory IRT placebo (irt.placebo), if both fits exist."""
+    out = REPO_ROOT / load_config("configs/irt.yaml")["output_dir"] / split
+    got = {w: json.loads((out / f"placebo_{w}.json").read_text()) for w in ("real", "placebo") if (out / f"placebo_{w}.json").exists()}
+    return got if len(got) == 2 else {}
+
+
 def framing(ev: dict, ir: dict, h1: dict, split: str) -> dict:
     """Abstract, contribution sentence, discussion and conclusion, written from the same numbers as the results.
 
-    The prose branches on the pre-registered verdicts, so it cannot claim more than the decision rules allow."""
+    The prose branches on the pre-registered verdicts and on the signs of the intervals, so it cannot claim
+    more than the decision rules and the data allow."""
     if not (ev and ir.get("effects")):
         return {}
+    import math
+
     m, lo, hi, n = ev["did"]
     e1 = ir["effects"]["1"]
+    iv = ir["intervals"]
+    d2 = iv.get("delta_2")
     pt = ev["pretrend"]
     pl = ev.get("placebo")
     h2 = lo > 0 and not pt[3]
-    h3 = e1[1] > 0 and ir["intervals"].get("delta_1", [0])[0] > 0
+    h3 = e1[1] > 0 and iv.get("delta_1", [0])[0] > 0
+    h4 = d2 is not None and (d2[0] > 0 or d2[1] < 0)
+    irt_neg = e1[2] < 0
+    up = math.ceil(max(ev["tost90"][1], 0) * 100) / 100       # largest average gain the event study allows (90%)
     share = (f"M = {ir['M_lambada']:.1%} (95% interval {ir['M_lambada_ci'][0]:.1%} to {ir['M_lambada_ci'][1]:.1%})"
              if "M_lambada_ci" in ir else f"M = {ir.get('M_lambada', ir['M_sample']):.1%}")
     a0, a1 = ir.get("acc_first_last", (0.0, 0.0))
-    # accuracy points that the upper end of the one-copy interval could add to an item answered half the time
-    up_pts = 1 / (1 + np.exp(-e1[2])) - 0.5
+    pi = irt_placebo(split)
+    pl_bias = None
+    if pi:
+        r, p = pi["real"]["delta"], pi["placebo"]["delta"]
+        pl_bias = p[2] < 0           # the placebo, with no reading, is itself below zero
     out = {}
-    out["CONTRIB_RESULT"] = (
-        f"On LAMBADA, the first read changes the log-probability of the answer word by {f2(m)} nats (95% CI {f2(lo)} to "
-        f"{f2(hi)}, n = {n} passages) and exposure explains {share} of the accuracy gain over training."
-        + (" Measured progress on these passages is overwhelmingly generalisation." if not (h2 or h3) else ""))
-    if not (h2 or h3):
-        out["ABSTRACT"] = (
-            "A language model's benchmark score can rise during training for two reasons: the model became more capable, or it "
-            "read the test questions and remembered them. We separate the two in Pythia 410M, whose training data and exact "
-            "training order are public. We search the Pile for 5,214 multiple-choice questions and all 5,153 LAMBADA passages, "
-            "date every copy to the optimizer step that read it, verified byte for byte in that batch. Under 1% of the "
-            "questions are in the Pile, but 22.7% of LAMBADA passages are, and a seeded shuffle sets when each is read, "
-            "making each read a natural experiment. In a pre-registered event study "
-            f"of {n} read passages against matched unread ones, the first read changes the log-probability of the answer word "
-            f"by {f2(m)} nats (95% CI {f2(lo)} to {f2(hi)}), with no pre-trend"
-            + (f" and a placebo of {f2(pl[0])} nats" if pl else "")
-            + f"; the design would detect {ev['mde']:.2f} nats. An exposure-aware item response model fitted by full NUTS agrees: "
-            f"one read changes an item's difficulty by {e1[0]:+.2f} logits (95% interval {e1[1]:.2f} to {e1[2]:.2f}), and exposure "
-            f"explains {share} of LAMBADA's accuracy gain. A held-out development split gives the same answer. At this scale, "
-            "reading a test passage once or twice in pretraining leaves no measurable mark on its score: the progress is "
-            "solved, not seen.")
-        late = None
-        eff = REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"] / split / "effects.parquet"
-        if eff.exists():
-            e = pd.read_parquet(eff)
-            e = e[(e["stratum"] == "all") & (e["k"] != -1)]
-            excl = e[(e["ci_low"] > 0) | (e["ci_high"] < 0)]
-            late = (len(e), excl)
-        disc = [
-            "**What is progress, here?** The question behind this project was whether a rising benchmark curve shows a "
-            "model learning a skill or a model collecting answers. For Pythia 410M on LAMBADA the answer is clear. Each "
-            "read passage, compared with itself just before its own read and with matched unread passages, shows no jump, "
-            f"and the exposure-aware model gives exposure {share} of the accuracy gain from {a0:.0%} at step 512 to "
-            f"{a1:.1%} at the end of training. "
-            "The rise of this curve is progress in the sense the field means: the model became able to predict the last word "
-            "of story passages it had not memorised.",
-            "**How small is \"no effect\"?** A null result is only as useful as its precision. The 90% interval of the event "
-            f"study, {f2(ev['tost90'][0])} to {f2(ev['tost90'][1])} nats, rules out any average post-read gain above "
-            f"{ev['tost90'][1]:.2f} nats, about a {np.expm1(max(ev['tost90'][1], 0)):.0%} relative rise in the probability of the answer "
-            f"word. On the accuracy scale, the upper end of the one-copy interval, {e1[2]:.2f} logits, would move an item the "
-            f"model answers half the time by at most {100 * up_pts:.1f} percentage points. Large effects of single reads are excluded; small "
-            "ones are not, and a study with many more read passages, or larger models, could still find them.",
-            "**Why would reading leave no mark?** Three facts fit together. First, dose: most passages were read once or "
-            "twice, among about 300 billion tokens, and extractable memorisation rises steeply with the number of copies "
-            "(Carlini et al., 2023) and with model size (Carlini et al., 2023; Biderman et al., 2023b). Second, forgetting: "
-            "Lesci et al. (2024) find that Pythia's memorisation of a training sequence is largest right after it is read, "
-            "then decays, and is smaller and shorter-lived in smaller models; our estimate at the first checkpoint after the "
-            f"read ({f2(ev['k0'][0])} nats, {f2(ev['k0'][1])} to {f2(ev['k0'][2])}) allows at most a brief, small trace, gone "
-            "by the checkpoints that follow. Third, the task: a LAMBADA answer is the one word the whole passage points to, so a "
-            "model that has learned to read the passage gains little from having seen it.",
-        ]
-        if late and len(late[1]):
-            ks = ", ".join(f"k = {int(r.k)} ({f2(r.effect)} nats, n = {int(r.n_items)})" for r in late[1].itertuples())
-            disc.append(
-                f"**One checkpoint stands out, and we do not read it.** Of the {late[0]} relative checkpoints in Figure 6, "
-                f"{len(late[1])} has an interval that excludes zero: {ks}. With {late[0]} correlated intervals at 95%, one such "
-                "interval is expected by chance close to half the time; it is at the far end of the window, where fewer "
-                "passages contribute, and it points down, not up. The pre-registered statistic is the mean over the window, "
-                "fixed before the main split was scored, and we report that.")
-        disc.append(
-            "**What it means for evaluation.** Contamination reports usually count overlap between a benchmark and the "
-            "training data. Our results show that overlap is not the same as effect: a fifth of LAMBADA is in the Pile, "
-            "yet that fifth's measured progress is generalisation. The converse also holds: a benchmark that is absent from "
-            "the data, like the four multiple-choice sets here, is clean by construction, which is the stronger guarantee. "
-            "The method itself, dating each read in a public training order and comparing before and after, applies to "
-            "any open model with a recorded data order, and it measures the quantity that matters, the change in the score, "
-            "rather than a proxy for it.")
-        if h1:
-            disc.append(
-                "**Accuracy and ability tell the same story.** Item response theory re-weights items by difficulty and "
-                "discrimination, so it can move the moment progress appears to happen. Here it does not "
-                f"(H1 not supported): both reach half their gain by step {h1['at'][0.5][0]:,} and 90% by step "
-                f"{h1['at'][0.9][0]:,}, within a checkpoint of each other. On this benchmark, plain accuracy is a faithful "
-                "progress curve.")
-        out["DISCUSSION"] = "\n\n".join(disc)
-        out["CONCLUSION"] = (
-            "Because Pythia's training order is public and set by a seeded shuffle, the moment it reads each test passage is a "
-            "random treatment date, and one training run becomes a natural experiment with hundreds of treated passages. We "
-            "used it to ask what reading a test item does to the score on it. For Pythia 410M on LAMBADA, the pre-registered "
-            f"answer is: nothing we can detect, to within {ev['tost90'][1]:.2f} nats. A fifth of the benchmark is in the training "
-            "data, and its progress is still generalisation. The open questions are where the effect begins, at more copies and "
-            "larger models, and whether the same holds for the ten training runs that read each passage at different times. "
-            "The dating pipeline, the pre-registration and every number in this paper are rebuilt from the repository by one "
-            "command each.")
-    else:
+    if h2 or h3:
+        out["CONTRIB_RESULT"] = (f"On LAMBADA, the first read changes the log-probability of the answer word by {f2(m)} nats "
+                                 f"(95% CI {f2(lo)} to {f2(hi)}, n = {n} passages); exposure explains {share} of the accuracy gain.")
         out["ABSTRACT"] = (
             "A language model's benchmark score can rise during training for two reasons: the model became more capable, or it "
             "read the test questions and remembered them. We separate the two in Pythia 410M, whose training data and order are "
@@ -397,11 +339,138 @@ def framing(ev: dict, ir: dict, h1: dict, split: str) -> dict:
             f"changes the log-probability of the answer word by {f2(m)} nats (95% CI {f2(lo)} to {f2(hi)}); an exposure-aware "
             f"item response model gives {e1[0]:+.2f} logits per read (95% interval {e1[1]:.2f} to {e1[2]:.2f}) and attributes "
             f"{share} of the accuracy gain to exposure.")
-        out["DISCUSSION"] = ("Reading a test passage measurably raises the score on it. The share of progress it explains is "
+        out["DISCUSSION"] = (f"Reading a test passage measurably raises the score on it. The share of progress it explains is "
                              f"{share}; the rest is generalisation.")
         out["CONCLUSION"] = ("Dating each read in a public training order turns one training run into a natural experiment. "
                              f"For Pythia 410M on LAMBADA, reading a passage raises its score, and exposure explains {share} of "
                              "measured progress.")
+        return out
+
+    out["CONTRIB_RESULT"] = (
+        f"On LAMBADA, the first read changes the log-probability of the answer word by {f2(m)} nats (95% CI {f2(lo)} to "
+        f"{f2(hi)}, n = {n} passages), ruling out average gains above {up:.2f} nats, and exposure explains {share} of the "
+        "accuracy gain over training: measured progress on these passages is generalisation.")
+    irt_abs = (f"An exposure-aware item response model fitted by full NUTS finds no gain either: at one copy a read changes "
+               f"an item's difficulty by {e1[0]:+.2f} logits (95% interval {e1[1]:.2f} to {e1[2]:.2f})")
+    if irt_neg and pl_bias:
+        irt_abs += (", a small loss that a placebo with no reading reproduces, so it is the model's and not reading's")
+    elif irt_neg:
+        irt_abs += ", a small loss the model-free event study does not confirm"
+    out["ABSTRACT"] = (
+        "A language model's benchmark score can rise during training for two reasons: the model became more capable, or it "
+        "read the test questions and remembered them. We separate the two in Pythia 410M, whose training data and exact "
+        "training order are public. We search the Pile for 5,214 multiple-choice questions and all 5,153 LAMBADA passages "
+        "and date every copy to the optimizer step that read it, verified byte for byte in that batch. Under 1% of the "
+        "questions are in the Pile, but 22.7% of LAMBADA passages are, and a seeded shuffle sets when each is read, making "
+        f"each read a natural experiment. In a pre-registered event study of {n} read passages against matched unread ones, "
+        f"the first read changes the log-probability of the answer word by {f2(m)} nats (95% CI {f2(lo)} to {f2(hi)}), with "
+        "no pre-trend" + (f" and a placebo of {f2(pl[0])} nats" if pl else "")
+        + f"; the design would detect {ev['mde']:.2f} nats. " + irt_abs
+        + f". Exposure explains {share} of LAMBADA's accuracy gain, and a held-out development split agrees. Reading a "
+        "test passage once or twice in pretraining does not raise its score: at this scale, LAMBADA's progress is solved, "
+        "not seen.")
+
+    disc = [
+        "**What is progress, here?** The question behind this project was whether a rising benchmark curve shows a model "
+        "learning a skill or a model collecting answers. For Pythia 410M on LAMBADA the answer is clear. Each read passage, "
+        "compared with itself just before its own read and with matched unread passages, shows no jump, and the "
+        f"exposure-aware model gives exposure {share} of the accuracy gain from {a0:.0%} at step 512 to {a1:.1%} at the end "
+        "of training. The rise of this curve is progress in the sense the field means: the model became able to predict the "
+        "last word of story passages it had not memorised.",
+        "**How small is \"no effect\"?** A null result is only as useful as its precision. The event study's 90% interval, "
+        f"{f2(ev['tost90'][0])} to {f2(ev['tost90'][1])} nats, rules out any average post-read gain above {up:.2f} nats, a "
+        f"{np.expm1(up):.0%} relative rise in the probability of the answer word; its minimum detectable effect is "
+        f"{ev['mde']:.2f} nats. "
+        + (f"The IRT model's one-copy interval, {e1[1]:.2f} to {e1[2]:.2f} logits, lies entirely below zero, so it leaves no "
+           "room for a gain either. " if irt_neg else
+           f"On the accuracy scale, the upper end of the IRT model's one-copy interval, {e1[2]:.2f} logits, would move an item "
+           f"the model answers half the time by at most {100 * (1 / (1 + np.exp(-e1[2])) - 0.5):.1f} percentage points. ")
+        + "Large gains from single reads are excluded. Gains from many copies, or in larger models, are not tested here.",
+    ]
+    if irt_neg or h4:
+        t = ("**The item response model leans the other way.** "
+             f"The frozen model finds read passages slightly harder after the read ({e1[0]:+.2f} logits at one copy, "
+             f"{e1[1]:.2f} to {e1[2]:.2f})")
+        if h4:
+            t += (f", and more so at higher ability ($\\delta_2$ = {ir['deltas']['delta_2']:+.2f}, {d2[0]:.2f} to {d2[1]:.2f}). "
+                  "By its pre-registered rule H4 is supported, and we report it so, but the sign is the opposite of a "
+                  "memorisation gain that grows with skill")
+        dev1 = irt_numbers("dev").get("effects", {}).get("1")
+        t += (". We do not read this as evidence that reading harms. The event study, which compares each passage with "
+              "itself and with difficulty-matched passages and assumes no item curve, finds no effect of either sign"
+              + (f", and the development split's IRT estimate at one copy, {dev1[0]:+.2f} ({dev1[1]:.2f} to {dev1[2]:.2f}), "
+                 "includes zero" if dev1 else "") + ". ")
+        if pi and pl_bias:
+            t += (f"An exploratory placebo, added after we saw this result and labelled as such (Appendix A), fits the simplest "
+                  f"exposure model to never-read passages given fake read dates and also finds a loss, $\\delta$ = {p[0]:+.2f} "
+                  f"({p[1]:.2f} to {p[2]:.2f}, {pi['placebo']['exposed_items']} fake-read passages): a model that finds a loss "
+                  "where no reading happened cannot be trusted to find one where it did. ")
+        elif pi:
+            t += (f"An exploratory check, added after we saw this result and labelled as such (Appendix A), narrows down where "
+                  f"the sign comes from. A placebo that gives {pi['placebo']['exposed_items']} never-read passages fake read "
+                  f"dates yields $\\delta$ = {p[0]:+.2f} ({p[1]:.2f} to {p[2]:.2f}) under the simplest exposure model, so the "
+                  "model is not biased when treated and untreated passages come from the same population. The same simple "
+                  f"model on the real read dates gives {r[0]:+.2f} ({r[1]:.2f} to {r[2]:.2f}), an interval that includes "
+                  "zero: the significant negative sign appears only once the dose and ability terms are added. ")
+        t += ("Two readings remain. Either a single read leaves a very small loss that the event study is too coarse to see, "
+              "or read and unread passages, which are different texts, improve at different rates late in training and the "
+              "model's one fixed curve per passage assigns that difference to reading; the event study's difficulty "
+              "matching is built to remove the second. Because ability rises with training and the exposure indicator "
+              "switches on only after the read, $\\delta_2$ also partly measures how the effect changes with time since the "
+              "read, and one run cannot separate the two. Neither reading gives a gain from reading.")
+        disc.append(t)
+    disc.append(
+        "**Why would reading leave no mark?** Three facts fit together. First, dose: most passages were read once or twice, "
+        "among about 300 billion tokens, and extractable memorisation rises steeply with the number of copies (Carlini et al., "
+        "2023) and with model size (Carlini et al., 2023; Biderman et al., 2023b). Second, forgetting: Lesci et al. (2024) "
+        "find that Pythia's memorisation of a training sequence is largest right after it is read, then decays, and is "
+        "smaller and shorter-lived in smaller models; our estimate at the first checkpoint after the read "
+        f"({f2(ev['k0'][0])} nats, {f2(ev['k0'][1])} to {f2(ev['k0'][2])}) allows at most a brief, small trace, gone by the "
+        "checkpoints that follow. Third, the task: a LAMBADA answer is the one word the whole passage points to, so a model "
+        "that has learned to read the passage gains little from having seen it.")
+    eff = REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"] / split / "effects.parquet"
+    if eff.exists():
+        e = pd.read_parquet(eff)
+        e = e[(e["stratum"] == "all") & (e["k"] != -1)]
+        excl = e[(e["ci_low"] > 0) | (e["ci_high"] < 0)]
+        if len(excl):
+            ks = ", ".join(f"k = {int(x.k)} ({f2(x.effect)} nats, n = {int(x.n_items)})" for x in excl.itertuples())
+            one = len(excl) == 1
+            disc.append(
+                f"**{'One checkpoint stands' if one else 'Some checkpoints stand'} out, and we do not read "
+                f"{'it' if one else 'them'}.** Of the {len(e)} relative checkpoints in Figure 6, {len(excl)} "
+                f"{'has an interval' if one else 'have intervals'} that {'excludes' if one else 'exclude'} zero: {ks}. With "
+                f"{len(e)} correlated intervals at 95%, one such interval is expected by chance close to half the time; it lies "
+                "at the far end of the window, where fewer passages contribute, and it points down, not up. The pre-registered "
+                "statistic is the mean over the window, fixed before the main split was scored, and that is what we report.")
+    disc.append(
+        "**What it means for evaluation.** Contamination reports usually count overlap between a benchmark and the training "
+        "data. Our results show that overlap is not the same as effect: a fifth of LAMBADA is in the Pile, yet that fifth's "
+        "measured progress is generalisation. A benchmark absent from the data, like the four multiple-choice sets here, is "
+        "clean by construction, which is the stronger guarantee. The method, dating each read in a public training order and "
+        "comparing before and after, applies to any open model with a recorded data order, and it measures the quantity that "
+        "matters, the change in the score, rather than a proxy for it.")
+    if h1:
+        disc.append(
+            "**Accuracy and ability tell the same story.** Item response theory re-weights items by difficulty and "
+            "discrimination, so it could move the moment progress appears to happen. Here it does not (H1 not supported): "
+            f"accuracy reaches half its gain at step {h1['at'][0.5][0]:,} and ability at step {h1['at'][0.5][1]:,}, and both "
+            f"reach 90% at step {h1['at'][0.9][0]:,}" + ("" if h1['at'][0.9][0] == h1['at'][0.9][1] else f" and {h1['at'][0.9][1]:,}")
+            + ". On this benchmark, plain accuracy is a faithful progress curve." if not h1["supported"] else
+            "**Accuracy and ability disagree on timing** (H1 supported), so plain accuracy is not a faithful progress curve here.")
+    out["DISCUSSION"] = "\n\n".join(disc)
+    out["CONCLUSION"] = (
+        "Because Pythia's training order is public and set by a seeded shuffle, the moment it reads each test passage is a "
+        "random treatment date, and one training run becomes a natural experiment with hundreds of treated passages. We used "
+        "it to ask what reading a test item does to the score on it. For Pythia 410M on LAMBADA, the pre-registered answer is "
+        f"that a single read does not raise it: the event study rules out average gains above {up:.2f} nats, and the item "
+        "response model finds no gain at any copy count. A fifth of the benchmark is in the training data, and its progress "
+        "is still generalisation. "
+        + ("The one hypothesis that passes its rule, H4, does so with the sign opposite to memorisation"
+           + (" and fails a placebo" if pl_bias else "") + ". " if h4 else "")
+        + "The open questions are where an effect begins, at more copies and in larger models, and whether the ten training "
+        "runs that read each passage at different times agree. The dating pipeline, the pre-registration and every number in "
+        "this paper are rebuilt from the repository by one command each.")
     return out
 
 

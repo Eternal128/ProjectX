@@ -34,3 +34,20 @@ def test_running_copies_counts_reads_at_or_before_each_checkpoint():
     got = n[n["item_id"] == "lambada-7"]["n"].tolist()
     assert got == [0, 1, 1, 2, 2]                          # step -1 (never trained) is not a copy
     assert n[n["item_id"] == "lambada-8"]["n"].eq(0).all()  # unverified copies do not count
+
+
+def test_irt_placebo_frame_uses_only_clean_passages_with_fake_dates():
+    import pandas as pd
+
+    from irt.placebo import placebo_frame
+
+    df = pd.DataFrame({"model": "m", "benchmark": "lambada", "step": [1, 2, 1, 2, 1, 2],
+                       "item_id": ["a", "a", "b", "b", "c", "c"], "y": [0, 1, 0, 1, 1, 1],
+                       "tier": ["confirmed", "confirmed", "clean", "clean", "clean", "clean"],
+                       "t0": [2.0, 2.0, None, None, None, None], "n": [1.0, 1.0, None, None, None, None]})
+    fake = pd.DataFrame({"benchmark": ["lambada"], "item_id": ["b"], "t0": [2]})
+    out = placebo_frame(df, fake)
+    assert set(out["item_id"]) == {"b", "c"}
+    assert out.loc[out["item_id"] == "b", "t0"].tolist() == [2, 2]
+    assert out.loc[out["item_id"] == "c", "t0"].isna().all()
+    assert out.loc[out["item_id"] == "b", "n"].tolist() == [1.0, 1.0]

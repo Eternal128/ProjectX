@@ -126,3 +126,18 @@ To be filled in during week 1 (AGENTS.md, Phase 0 step 2). One row per candidate
 repository, commit `a19eecb`; `python -m evals.pythia_published`). Under the rule in
 `configs/benchmarks.yaml` all four pass for all six study models, and MMLU passes for none, which
 confirms its exclusion. Logged 2026-11-04; to be confirmed with our own evaluation in week 1.
+
+## 2026-12-01: exploratory IRT placebo, added after the main results (not pre-registered)
+
+**What.** `src/irt/placebo.py` fits the simplest exposure IRT model (one shared delta, NUTS, 2 chains of
+500 + 500) twice with identical settings: on the main split's real first-read steps, and on never-read
+passages only, half of them given the fake first-read steps of the event-study placebo.
+
+**Why.** On the main split the frozen exposure IRT model gave a small negative effect of reading at one
+copy (95% interval below zero), while the model-free event study found none. A model with one curve per
+item could read differences in how two groups of passages learn as an effect of reading. The placebo has
+no reading at all, so its delta measures that bias directly.
+
+**Status.** Exploratory. It was added after the main IRT result was seen, so it cannot change any
+pre-registered verdict: H3 and H4 are reported by their frozen rules whatever it shows. The paper
+labels it as exploratory.

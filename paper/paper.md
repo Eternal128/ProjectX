@@ -6,7 +6,7 @@ date: "{{DATE}}"
 
 <div class="abstract">
 
-## Abstract
+## Abstract {.unnumbered}
 
 {{ABSTRACT}}
 
@@ -41,14 +41,14 @@ Our contributions:
   all 5,153 LAMBADA passages, trace every copy from its Pile document to the training sample and step
   that contained it, and confirm the copy byte for byte inside that sample. We date 1,107 LAMBADA
   passages and show that the same passage is read at very different steps in ten training runs
-  (Section 3; Figures 3 and 4).
+  (Section 4; Figures 3 and 4).
 - **A precise picture of what is in the training data.** Under 1% of SciQ, ARC-Easy, PIQA and TriviaQA
   questions appear in the Pile, against 22.7% of LAMBADA passages, and an audit finds a further 18% of
-  the remaining LAMBADA passages through other windows (Sections 3 and 6; Table 1).
+  the remaining LAMBADA passages through other windows (Sections 4 and 7; Table 1).
 - **The causal effect of reading on the score, with its limits.** A pre-registered event study with
   matched controls, a pre-trend test, a placebo test and a power analysis, and an exposure-aware item
   response model with full Bayesian uncertainty, which together measure the effect of reading and the
-  share of measured progress it explains (Sections 4 and 5; Figures 6 and 7; Table 2). {{CONTRIB_RESULT}}
+  share of measured progress it explains (Sections 5 and 6; Figures 6 and 7; Table 2). {{CONTRIB_RESULT}}
 
 <figure>
 <img src="figures/teaser.svg" alt="LAMBADA accuracy over training for passages found in the Pile and not found">
@@ -85,7 +85,7 @@ answer: how much of the gain is the model having read the test.
 ## A natural experiment inside a training run
 
 This section states exactly what we estimate and what has to be true for the estimate to mean what we
-say. The method itself follows in Section 4.
+say. The method itself follows in Section 5.
 
 **Setting.** Pythia is trained for 143,000 steps; each step reads one batch of 1,024 sequences of 2,049
 tokens, in a fixed published order (Biderman et al., 2023a). Checkpoints saved at 154 steps let us score
@@ -115,9 +115,9 @@ should not already be pulling ahead before their read (the **pre-trend test**), 
 *not* read, given a fake read date, should show no effect (the **placebo test**).
 
 **(A3) Correct exposure.** Passages we call exposed were read at $t_{0,i}$, and passages we call clean
-were not read. Exposed passages are confirmed inside the training batch itself (Section 3.3), so the
+were not read. Exposed passages are confirmed inside the training batch itself (Section 4.3), so the
 first half holds closely. The second half does not hold exactly: exact search misses reworded or partial
-copies, so some "clean" passages were read. That biases any effect toward zero; Section 6 measures how
+copies, so some "clean" passages were read. That biases any effect toward zero; Section 7 measures how
 many clean passages are affected and how large the bias can be.
 
 **Why the read date is as good as random.** The training order is produced by a seeded random shuffle
@@ -165,7 +165,7 @@ We query the infini-gram index of the Pile (Liu et al., 2024) with long word seq
 last 13 words of each question and, for LAMBADA, the last 13 words of the passage ending in the answer
 word, so a hit means the passage *and its answer* were in the training data. Thirteen words of running
 prose almost never repeat by chance, so a hit is a copy. Exact matching misses reworded copies, so every
-share here is a lower bound; Section 6 measures how much is missed.
+share here is a lower bound; Section 7 measures how much is missed.
 
 <figure>
 <img src="figures/coverage.svg" alt="Share of each benchmark found in the Pile" style="width:72%">
@@ -233,7 +233,7 @@ scored at 30 checkpoints from step 512 to 143,000, denser early. Hypotheses and 
 registered before any data was seen, and every later change is logged with its date and reason
 (Appendix A). **All analysis code and decision rules were written on a development split** (a seeded 20%
 of passages: 221 treated, 320 controls) **and frozen before the main split (the other 80%) was analysed
-once.** The development split then serves as a second, independent replication (Section 6).
+once.** The development split then serves as a second, independent replication (Section 7).
 
 ### Event study
 
@@ -346,7 +346,7 @@ across runs that read it at different times.
 
 {{DISCUSSION}}
 
-**Limitations.** *Missed exposure* biases every effect toward zero; the audit bounds the bias (Section 6).
+**Limitations.** *Missed exposure* biases every effect toward zero; the audit bounds the bias (Section 7).
 *One benchmark carries the causal analysis*: the others are almost absent from the Pile, which is itself
 a finding about them, but means our causal claim is about LAMBADA's story passages. *One model size*, 410M,
 on CPU hardware: memorisation grows with size (Carlini et al., 2023), so larger Pythia models may differ.
@@ -441,6 +441,11 @@ failed), the effect reported at one to three copies, $M$ reweighted to LAMBADA's
 rules above; (4) the same day, still before the main analysis: the missed-exposure audit, the placebo test
 and the minimum detectable effect, and the rule that H5 is tested only if H2 holds.
 
+One analysis was added **after** the main results were seen, and is labelled exploratory wherever it appears:
+(5) an IRT placebo (`src/irt/placebo.py`), fitting the simplest exposure model to never-read passages given
+fake read dates and, with the same settings, to the real read dates. It was prompted by the main split's
+negative IRT estimate and cannot change any pre-registered verdict.
+
 ## Appendix B: checks of the method on simulated data {.unnumbered}
 
 `tests/test_irt_recovery.py` simulates checkpoints and passages from the exposure model with known
@@ -457,7 +462,7 @@ of $t_0$. IRT priors: $\theta\sim\mathcal N(0,1)$, $b\sim\mathcal N(0,2)$, $\log
 $\delta\sim\mathcal N(0,1)$. Reproduction, from the repository root:
 `python -m event_study.lambada_split`; `python -m evals.score_cpu --tag lambada_<split>`;
 `python -m event_study.assemble --split <split>`; `python -m event_study.run --split <split>` (and
-`--placebo`, `--audit`); `python -m irt.run --split <split>`; `python -m irt.nuts_check --split <split>`;
+`--placebo`, `--audit`); `python -m irt.run --split <split>`; `python -m irt.nuts_check --split <split>`; `python -m irt.placebo --split <split> --which real|placebo` (exploratory);
 `python -m figures.paper_numbers --split <split>`; `python -m figures.paper_figs`; `python paper/build.py`.
 
 ## Appendix D: glossary {.unnumbered}
