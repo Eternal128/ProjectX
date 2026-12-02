@@ -164,3 +164,14 @@ cannot change any pre-registered verdict. Whatever it shows is reported.
 (−0.018 to −0.002, flagged) and placebo +0.010 (+0.001 to +0.020, n = 640). Per AGENTS.md the estimate is
 not read causally; the paper reports it as descriptive and says the control cannot separate a forgotten
 read from a trace too small to see.
+
+## 2026-12-02: hand-validation sample drawn (pre-registered task, protocol fixed before any label)
+
+**What.** The Phase 1 hand validation was planned but not done when the paper was written. The sample is now
+drawn: 100 confirmed and 100 clean study passages, seed 20261202, both splits (`docs/validation/`). The labelling
+rules, the precision measure (both labellers correct, 95% Wilson interval) and Cohen's kappa are fixed in
+`docs/validation/README.md` and `src/exposure/validation_sheet.py` before anyone labels.
+
+**Why.** It is the last pre-registered step not yet done, and the paper reports its absence as a limitation.
+
+**Status.** No threshold, item set or result changes. Precision per tier will be reported as found.

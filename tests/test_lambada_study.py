@@ -76,3 +76,17 @@ def test_span_start_covers_the_last_13_words():
     s = span_start(tok, prompt)
     window = tok.decode(tok(prompt).input_ids[s:]).split()
     assert window == prompt.split()[-12:]          # the answer word completes the 13-word window
+
+
+def test_validation_sheet_scoring_helpers():
+    from exposure.validation_sheet import _find, _kappa, _wilson
+    import numpy as np
+    import pandas as pd
+
+    lo, hi = _wilson(95, 100)
+    assert 0.88 < lo < 0.90 and 0.97 < hi < 0.99
+    a = pd.Series(["yes", "yes", "no", "no"])
+    assert _kappa(a, a) == 1.0
+    assert abs(_kappa(a, pd.Series(["yes", "no", "yes", "no"]))) < 1e-9
+    assert _find(np.array([5, 1, 2, 3, 9]), np.array([2, 3])) == 2
+    assert _find(np.array([5, 1, 2]), np.array([7])) == -1
