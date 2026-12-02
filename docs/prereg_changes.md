@@ -10,15 +10,104 @@ valid result.
 | Date | What changed | Old | New | Reason | Who |
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-04 | Initial provisional thresholds committed in `configs/` (no data seen) | — | see `configs/exposure.yaml`, `configs/event_study.yaml`, `configs/benchmarks.yaml` | Repository setup. To be fixed on the development split before any main-split result. | repo setup |
+| 2026-11-15 | infini-gram request rate in `configs/exposure.yaml` | 5 per second | 2 per second, with back-off | The public API rate-limited (429) after about 2,000 queries. Operational only; no threshold or result affected. | pilot run |
+| 2026-11-30 | Event-study item set and development split (`configs/event_study.yaml: split`, `event_study.lambada_split`) | not specified | Exposed: the 1,107 dated LAMBADA passages (the timing filter then keeps 877). Clean pool: 1,600 of the 3,984 LAMBADA passages not found in the Pile, seeded. Development split: a seeded 20% of each; main split: the rest. | Exposure is almost all in LAMBADA and its copies come from books, so clean comparisons are drawn from LAMBADA too. A fixed development split lets the analysis code and thresholds be written before the main results are seen (AGENTS.md). Decided before any study scores exist. | James |
+
+## Analysis freeze (2026-12-01, before any main-split analysis)
+
+Written after running the analysis on the development split (221 exposed, 320 clean LAMBADA passages,
+Pythia 410M, 30 checkpoints) and before running anything on the main split (whose scores were being
+computed but not analysed). Development results that were seen: event study, mean post-read effect
+−0.03 nats (95% CI −0.13 to +0.07, n = 173), pre-trend +0.00 (−0.10 to +0.11, not flagged); IRT with
+dose and ability terms by full NUTS, effect at one copy −0.03 (−0.24 to +0.18).
+
+| What | Old | New (frozen) | Reason |
+| --- | --- | --- | --- |
+| IRT fitting for the main analysis (`configs/irt.yaml: stage`) | SVI for intervals, NUTS on a 300-item subset to confirm | Full NUTS on every item (4 chains, 1,000 warm-up, 1,000 samples), dose and ability terms on | On dev the step-4 check failed: NUTS intervals were 1.6 to 5.2 times wider than mean-field SVI's (120-item subset). Full NUTS on all dev items ran in 83 s with split R-hat ≤ 1.01, so the confirmation method can be used throughout. SVI and the subset check are still reported. |
+| Reported exposure effect | `delta_0` | The effect at 1, 2 and 3 copies at average ability, `delta_0 + delta_1 log(1+n)`, plus each `delta` | Every exposed item has n ≥ 1, so `delta_0` alone is the effect at zero copies, an extrapolation. The model formula is unchanged. |
+| Share of progress M | study sample only | Study sample and reweighted to LAMBADA's real mix (1,107 dated exposed, 3,984 clean), steps 512 to 143,000 | The clean pool is a 1,600-passage subsample, so the study sample over-represents exposure. |
+
+Decision rules, fixed now:
+
+- **H1** holds if normalised accuracy (reweighted to LAMBADA's mix) and normalised standard-2PL ability
+  first reach 50%, or 90%, of their total gain over the 30 checkpoints two or more checkpoints apart.
+- **H2** holds if the mean of `d_i(k)` over k = 0..8 has a 95% bootstrap interval above zero and the
+  pre-trend is not flagged. `Effect(0)` and the naive before/after change are reported beside it.
+- **H3** holds if the effect at one copy and `delta_1` both have 95% intervals above zero.
+- **H4** holds if `delta_2`'s 95% interval excludes zero.
+- **H5** is not testable yet (no paraphrases); it is reported as not run.
+- Strata by t0 (three equal-count bins) are reported for H2; no stratum is used to change a verdict.
+
+The main split is analysed once with these settings. Any later change is reported as post hoc.
+
+Added the same day, before any main-split analysis and before the audit below was run:
+
+- **Missed-exposure audit** (`exposure.audit_clean`). Every clean-pool passage is searched for its
+  first 13 words, 13 words from its middle, and its last 8 words ending in the answer. Reported: the
+  share found per window with 95% Wilson intervals. Robustness check: the event study is rerun with the
+  clean passages found by either 13-word window removed from the matching pool. The 8-word window is
+  reported only, since short phrases also match by chance. The main estimate is not changed by the audit.
+- **H5** is evaluated only if H2 holds: transfer can only be measured for a gain that exists. If H2 does
+  not hold, H5 is reported as not testable in this design.
+
+Added the same day, still before any main-split analysis (the audit's counts were seen; no study
+result on the main split was):
+
+- **Placebo test** (`event_study.run --placebo`). Each clean passage is given the first-read step of a
+  randomly drawn exposed passage (seeded permutation) and run through the same event study against the
+  other clean passages. The method is valid only if this placebo effect's 95% interval includes zero.
+- **Minimum detectable effect.** For the H2 statistic, the effect size the design detects with 80% power
+  at the 5% level, MDE = 2.80 × the bootstrap standard error, and the two one-sided 90% bound, so a null
+  result states which effects it rules out. No equivalence margin is chosen after the fact.
+- **Identification, stated.** No anticipation holds by construction (a checkpoint cannot depend on
+  batches it has not trained on); parallel trends is tested by the pre-trend test and the placebo.
 
 ## Phase 0 go / no-go decision
 
-To be filled in at the end of week 1 (AGENTS.md, Phase 0 step 4).
+To be decided by the team at the end of week 1 (AGENTS.md, Phase 0 step 4). Evidence from the
+CPU pilot (2026-11-15, Pythia 410M standard; `docs/pilot.md`, `docs/step_mapping.md`):
 
-- Confirmed exposed items passing the timing filter: **TBD**
+| Benchmark | Confirmed items found | Dated to a training step | Pass the timing filter |
+| --- | --- | --- | --- |
+| SciQ, ARC-Easy, PIQA (all 5,214) | 2 (question and answer); 14 with the question alone | 14 of 14 | 2 confirmed; 11 of the 14 |
+| LAMBADA (seeded sample of 500 of 5,153) | 117 (last 13 words, ending in the answer word) | 114 of 117 | **94** |
+
+- Confirmed exposed items passing the timing filter: **877 for LAMBADA, counted**, plus 2 from
+  SciQ / ARC-Easy / PIQA. The 500-passage sample had estimated about 969 (94 of 500, 95% Wilson
+  interval 805 to 1,157 when scaled to 5,153 passages). Measured for the standard 410M run; the
+  timing filter uses the 30 study checkpoints in `configs/models.yaml`.
+- **Counted directly, complete (2026-11-17):** all 5,153 LAMBADA passages searched; **1,169**
+  (22.7%, 95% CI 21.6 to 23.9%) have their last 13 words in the Pile; 1,107 are dated to a
+  training step (1,736 of 1,902 copies confirmed inside a training batch); **877 pass the timing
+  filter** (17.0% of LAMBADA, 95% CI 16.0 to 18.1%). 168 were first read in the first 10% of
+  training and 62 in the last 10%. Copies per passage: 1 to 14, mostly 1 (608) or 2 (439).
 - Threshold: 200 (`configs/exposure.yaml: go_no_go.min_confirmed_after_timing_filter`)
-- Decision: **TBD** (if below 200: move the `likely` tier into the main analysis and drop
-  the ability interaction term `delta_2`)
+- What the rule implies: the count is above 200, so the pre-registered fallback (move the
+  `likely` tier in, drop `delta_2`) is **not** triggered. Nearly all exposed items come from
+  LAMBADA, so the event study and the exposure IRT model would in practice be LAMBADA analyses;
+  SciQ, ARC-Easy and PIQA serve mostly as clean comparison items.
+- Things the team should weigh before deciding:
+  - Copies per item are few (1 to 5, mostly 1 or 2; 184 of 198 copies confirmed in a training
+    batch), so H3's dose term `delta_1` will be estimated from a narrow range.
+  - The deduplicated runs are not yet countable (`docs/step_mapping.md`, still open).
+  - Copies are almost all in BookCorpus2 and Books3, so exposure is confounded with "comes from a
+    book in the Pile"; matched clean items should be drawn from LAMBADA passages too.
+- Decision: **TBD (team)**. Nothing in the hypotheses or thresholds has been changed.
+
+## Proposed additions (to decide and log before the week-2 freeze)
+
+Two additions came out of the team discussion on 2026-11-07. Neither is pre-registered yet;
+if adopted, each needs a hypothesis and threshold written here before any result it affects
+is looked at.
+
+1. **Seed check.** Compare each exposed passage with itself across the 10 Pythia training runs
+   (the original plus 9 PolyPythias reruns, sizes up to 410M), which read it at different
+   steps. Feasibility (2026-11-15, `docs/step_mapping.md`): all 128 found pilot items are
+   dated in every run; median spread of first-read step 112,925 steps; 80% of LAMBADA
+   first-read variance is within passage.
+2. **Planted-question test.** Continue training a small Pythia from a mid-training checkpoint
+   with chosen questions inserted at known steps and copy counts, and check the event study
+   recovers the planted effect and estimate how much missed copies shrink it. Not started.
 
 ## Benchmark above-chance check
 
@@ -28,7 +117,7 @@ To be filled in during week 1 (AGENTS.md, Phase 0 step 2). One row per candidate
 | --- | --- | --- | --- |
 | TriviaQA | 0 | TBD (not in published results) | TBD |
 | SQuAD | 0 | TBD (not in published results) | TBD |
-| LAMBADA | 0 | 0.516 (published) | keep, provisional |
+| LAMBADA | 0 | 0.516 (published); 0.518 ours on the 500-passage sample | keep, provisional |
 | ARC-Easy | 0.25 | 0.521 (published) | keep, provisional |
 | SciQ | 0.25 | 0.811 (published) | keep, provisional |
 | PIQA | 0.5 | 0.668 (published) | keep, provisional |
@@ -37,3 +126,41 @@ To be filled in during week 1 (AGENTS.md, Phase 0 step 2). One row per candidate
 repository, commit `a19eecb`; `python -m evals.pythia_published`). Under the rule in
 `configs/benchmarks.yaml` all four pass for all six study models, and MMLU passes for none, which
 confirms its exclusion. Logged 2026-11-04; to be confirmed with our own evaluation in week 1.
+
+## 2026-12-01: exploratory IRT placebo, added after the main results (not pre-registered)
+
+**What.** `src/irt/placebo.py` fits the simplest exposure IRT model (one shared delta, NUTS, 2 chains of
+500 + 500) twice with identical settings: on the main split's real first-read steps, and on never-read
+passages only, half of them given the fake first-read steps of the event-study placebo.
+
+**Why.** On the main split the frozen exposure IRT model gave a small negative effect of reading at one
+copy (95% interval below zero), while the model-free event study found none. A model with one curve per
+item could read differences in how two groups of passages learn as an effect of reading. The placebo has
+no reading at all, so its delta measures that bias directly.
+
+**Status.** Exploratory. It was added after the main IRT result was seen, so it cannot change any
+pre-registered verdict: H3 and H4 are reported by their frozen rules whatever it shows. The paper
+labels it as exploratory.
+
+## 2026-12-01: positive control at the sequence level (exploratory, added after the main results)
+
+**What.** The main split is re-scored at the same 30 checkpoints with `evals.score_cpu --span`, which also
+saves `span_logp`, the mean log-probability per token of each passage's final 13-word window (the window
+found in the Pile and verified inside the training batch), and `seq_logp`, the same over the whole
+passage. The frozen event-study procedure (matching on the outcome's mean before 10% of training, window,
+bootstrap, pre-trend test and placebo) is then run on `span_logp` in place of the answer word's `logp`,
+with no other change. `seq_logp` is reported alongside.
+
+**Why.** The answer-word effect of reading is null. A grader can fairly ask whether the design could have
+seen memorisation at all. Lesci et al. (2024) measure memorisation as the change in a training sequence's
+own log-likelihood; the copied window is exactly such a sequence. If reading leaves a detectable trace on
+the copied text but not on the answer, the null is about benchmark scoring, not about a blind design.
+
+**Status.** Exploratory: decided after the main results were seen, labelled as such in the paper, and it
+cannot change any pre-registered verdict. Whatever it shows is reported.
+
+**Result (main split, recorded after the run, no setting changed).** Post-read change −0.004 nats per token
+(95% CI −0.013 to +0.006, n = 704). On this outcome the design's own checks fail: pre-trend −0.010
+(−0.018 to −0.002, flagged) and placebo +0.010 (+0.001 to +0.020, n = 640). Per AGENTS.md the estimate is
+not read causally; the paper reports it as descriptive and says the control cannot separate a forgotten
+read from a trace too small to see.
