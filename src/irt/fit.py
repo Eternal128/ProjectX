@@ -59,7 +59,16 @@ def fit_nuts(data: IRTData, spec: ModelSpec, num_warmup: int = 1000, num_samples
     mcmc = MCMC(NUTS(irt_model), num_warmup=num_warmup, num_samples=num_samples,
                 num_chains=num_chains, progress_bar=False)
     mcmc.run(jax.random.PRNGKey(seed), **_kwargs(data, spec))
+    global LAST_NUTS_RHAT
+    from numpyro.diagnostics import split_gelman_rubin
+
+    by_chain = mcmc.get_samples(group_by_chain=True)
+    # split R-hat of the exposure terms and the largest over abilities and items (1.01 or less: chains agree)
+    LAST_NUTS_RHAT = {k: float(np.max(split_gelman_rubin(np.asarray(v)))) for k, v in by_chain.items()} if num_chains > 1 else {}
     return {k: np.asarray(v) for k, v in mcmc.get_samples().items()}
+
+
+LAST_NUTS_RHAT: dict = {}
 
 
 def item_subset(data: IRTData, size: int, seed: int = 0) -> IRTData:

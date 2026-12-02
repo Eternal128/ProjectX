@@ -1,0 +1,98 @@
+/* ICML-style layout (after the previous ProjectX winning submission): US Letter, 6.75in text block in two
+   3.25in columns, 10pt Times-style serif, title between rules, running short title from page 2. */
+@page {
+  size: Letter;
+  margin: 0.95in 0.875in 0.85in 0.875in;
+  @top-center {
+    content: "Seen or Solved? Dating and Measuring Benchmark Exposure in Pretraining";
+    font: bold 9pt "Liberation Serif", "Times New Roman", serif;
+    border-bottom: 0.8pt solid #000; vertical-align: bottom; padding-bottom: 2pt; margin-bottom: 0.18in;
+  }
+  @bottom-center { content: counter(page); font: 10pt "Liberation Serif", "Times New Roman", serif; vertical-align: top; padding-top: 0.25in; }
+}
+@page :first { @top-center { content: none; border: none; } }
+
+html { font: 10pt/1.2 "Liberation Serif", "Times New Roman", Times, serif; color: #000; }
+body { margin: 0; max-width: none; counter-reset: sec fig tab; }
+
+/* title block */
+header#title-block-header { text-align: center; margin: 0.1in 0 0.2in; }
+h1.title { font-size: 14pt; font-weight: bold; line-height: 1.25; margin: 0 0 0.22in; padding: 0.12in 0.1in;
+           border-top: 1pt solid #000; border-bottom: 1pt solid #000; }
+header#title-block-header p.author { margin: 0; font-size: 10pt; font-weight: bold; text-align: center; }
+p.date { margin: 3pt 0 0; font-size: 9pt; }
+
+/* two columns */
+.cols { column-count: 2; column-gap: 0.25in; column-fill: auto; }
+.abstract { margin: 0 0.22in 12pt; break-inside: avoid; }
+.abstract h2 { text-align: center; font-size: 11pt; margin: 0 0 5pt; counter-increment: none; }
+.abstract h2::before { content: none; }
+.abstract p { text-align: justify; hyphens: auto; }
+.affil { font-size: 8pt; border-top: 0.5pt solid #000; width: 1.1in; padding-top: 2pt; margin: 10pt 0 0; }
+.affil-text { font-size: 8pt; margin: 2pt 0 12pt; text-align: justify; }
+
+/* headings: "1. Introduction", "2.1. Setting" */
+h2 { font-size: 11.5pt; font-weight: bold; margin: 11pt 0 5pt; counter-increment: sec; counter-reset: sub; break-after: avoid; }
+h2::before { content: counter(sec) ".\2002"; }
+h2.unnumbered::before { content: none; }
+h3 { font-size: 10pt; font-weight: bold; margin: 8pt 0 4pt; counter-increment: sub; break-after: avoid; }
+h3::before { content: counter(sec) "." counter(sub) ".\2002"; }
+.appendix h2 { counter-increment: app; }
+.appendix h2::before { content: counter(app, upper-alpha) ".\2002"; }
+.appendix { counter-reset: app; }
+.appendix h3::before { content: none; }
+
+p { margin: 0 0 5pt; text-align: justify; hyphens: auto; orphans: 2; widows: 2; }
+ul, ol { margin: 0 0 5pt; padding-left: 13pt; }
+li { margin: 0 0 2pt; text-align: justify; hyphens: auto; }
+a { color: #00007a; text-decoration: none; }
+.cite { color: #0b3d91; }
+code { font: 8.5pt "Liberation Mono", monospace; white-space: nowrap; hyphens: none; }  /* never split a command or flag across lines */
+strong { font-weight: bold; }
+
+/* figures and tables: "Figure 1." and "Table 1." in italics, as in the template */
+figure { margin: 6pt 0 8pt; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figure.wide { column-span: all; margin: 4pt 0 10pt; }
+figcaption { font-size: 9pt; line-height: 1.2; text-align: justify; margin-top: 3pt; counter-increment: fig; }
+.flabel { font-style: italic; }
+table { border-collapse: collapse; margin: 4pt auto 8pt; font-size: 8.5pt; break-inside: avoid; width: 100%; }
+table.wide { column-span: all; }
+caption { caption-side: top; font-size: 9pt; line-height: 1.2; text-align: justify; margin-bottom: 4pt; counter-increment: tab; }
+thead th { font-variant: small-caps; font-weight: normal; }
+thead tr { border-top: 1pt solid #000; border-bottom: 0.5pt solid #000; }
+tbody tr:last-child { border-bottom: 1pt solid #000; }
+th, td { padding: 1.5pt 4pt; text-align: left; vertical-align: top; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+.tnote { font-size: 7.5pt; margin-top: -5pt; }
+
+.pending { border: 1px dashed #b00; color: #800; padding: 3pt 5pt; margin: 5pt 0; font-size: 9pt; }
+span.pending { padding: 0 3pt; margin: 0; }
+math[display="block"] { margin: 5pt 0; font-size: 9.5pt; }
+math { font-size: 10pt; }
+
+.refs h2 { counter-increment: none; }
+.refs h2::before { content: none; }
+.refs p { padding-left: 10pt; text-indent: -10pt; text-align: left; font-size: 8.5pt; line-height: 1.18; margin-bottom: 3pt; hyphens: none; }
+.appendix-start { break-before: page; }
+
+/* KaTeX: match the 10pt Times body instead of KaTeX's default 1.21em */
+html body .katex { font-size: 1.0em; }
+.katex-display { margin: 5pt 0; overflow: hidden; }
+html body .katex-display > .katex { font-size: 1.0em; }
+
+/* inline math set as text in the body font (paper/katex_render.js) */
+.m { white-space: nowrap; }
+.m.long { white-space: normal; }
+.m i { font-style: italic; }
+.m sub, .m sup { font-size: 70%; line-height: 0; }
+.affil-text { text-align: left; }
+/* accent over a letter: a two-line inline block, mark above, letter below; its baseline is the letter's.
+   No absolute positioning or transforms: Chrome misplaces both inside multi-column print layout. */
+.m .acc { display: inline-block; text-align: center; line-height: 1; vertical-align: baseline; }
+.m .acc > .mk { display: block; height: 0.32em; line-height: 0.5; font-style: normal; padding-left: 0.15em; }
+.m .acc > .b { display: block; }
+sup, sub { line-height: 0; }
+figure.wide, figure.wide figcaption { break-inside: avoid; }
+/* second author line is the affiliation, set in regular weight as in the ICML template */
+header#title-block-header p.author + p.author { font-weight: normal; margin-top: 2pt; }

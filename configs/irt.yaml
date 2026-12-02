@@ -12,10 +12,11 @@ priors:
 
 # Fitting order (AGENTS.md). Advance only when the previous step passes.
 #   1 map_shared_delta  2 map_full  3 svi  4 nuts_subset
-stage: map_shared_delta
+# Main analysis: "nuts", full NUTS on every item (SVI's intervals failed the step-4 check on dev).
+stage: nuts       # frozen 2026-12-01 on the development split (prereg_changes.md)
 terms:
-  dose: false      # delta_1 * log(1 + n)
-  ability: false   # delta_2 * theta; drop this first if anything fails to fit
+  dose: true       # delta_1 * log(1 + n)
+  ability: true    # delta_2 * theta; drop this first if anything fails to fit
 
 map:
   steps: 4000

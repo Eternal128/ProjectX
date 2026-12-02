@@ -19,8 +19,23 @@ from exposure.step_mapping import passes_timing_filter
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default="configs/event_study.yaml")
+    ap.add_argument("--split", choices=["dev", "main"], default=None,
+                    help="LAMBADA study split: reads data/evals/lambada_<split>.parquet, writes <output_dir>/<split>/")
+    ap.add_argument("--outcome", choices=["answer", "span", "seq"], default="answer",
+                    help="span/seq: the exploratory positive control (event_study.assemble --outcome); writes <split>_<outcome>/")
+    ap.add_argument("--audit", action="store_true",
+                    help="robustness: drop clean passages the missed-exposure audit found by a 13-word window "
+                         "(data/exposure/clean_audit.parquet); writes to <output_dir>/<split>_audit/")
+    ap.add_argument("--placebo", action="store_true",
+                    help="validity check: a seeded half of the clean passages get the first-read steps of random exposed "
+                         "passages and are compared with the other half; writes to <output_dir>/<split>_placebo/")
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
+    if args.split:
+        suffix = "" if args.outcome == "answer" else f"_{args.outcome}"
+        cfg["evals_path"] = f"data/evals/lambada_{args.split}{suffix}.parquet"
+        cfg["output_dir"] = (f"{cfg['output_dir']}/{args.split}{suffix}" + ("_audit" if args.audit else "")
+                             + ("_placebo" if args.placebo else ""))
     models_cfg = load_config(cfg["models_config"])
     tf = load_config(cfg["exposure_config"])["timing_filter"]
     total = models_cfg["training"]["total_steps"]
@@ -33,8 +48,24 @@ def main(argv=None) -> None:
                                        total, tf["min_checkpoints_before_t0"], tf["t0_min_fraction"],
                                        tf["t0_max_fraction"]), axis=1)]
     clean = items[items["tier"] == "clean"]
+    if args.audit:
+        aud = pd.read_parquet("data/exposure/clean_audit.parquet")
+        hit = set(aud.loc[aud["window"].isin(["first13", "middle13"]) & (aud["count"] > 0), "item_id"])
+        print(f"audit: dropping {len(clean[clean['item_id'].isin(hit)])} of {len(clean)} clean passages")
+        clean = clean[~clean["item_id"].isin(hit)]
 
     diff = base_difficulty(df, cfg["matching"]["difficulty_max_step_fraction"] * total)
+    if args.placebo:
+        import numpy as np
+
+        rng = np.random.default_rng(cfg["seed"])
+        order = rng.permutation(len(clean))
+        fake = clean.iloc[order[: len(clean) // 2]].copy()
+        fake["t0"] = rng.choice(exposed["t0"].to_numpy(), size=len(fake), replace=True)
+        clean = clean.iloc[order[len(clean) // 2:]]
+        exposed = fake
+        print(f"placebo: {len(exposed)} clean passages with fake first reads, {len(clean)} controls")
+        write_parquet(exposed, f"{cfg['output_dir']}/placebo_items.parquet", provenance(cfg, args.config))
     matches = match_clean(diff, exposed, clean, cfg["matching"]["clean_matches_per_item"])
 
     w, bs = cfg["window"], cfg["bootstrap"]

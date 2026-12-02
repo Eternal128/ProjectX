@@ -8,6 +8,14 @@ exposure_config: configs/exposure.yaml
 # Results are reported stratified by t0 (AGENTS.md); number of equal-count t0 bins.
 t0_strata: 3
 
+# LAMBADA study items and their development / main split (event_study.lambada_split), fixed
+# before any study scores exist. Analysis code and thresholds are written and frozen on "dev";
+# "main" is analysed once, after the freeze (AGENTS.md, Conventions).
+split:
+  dev_fraction: 0.20
+  clean_pool: 1600   # clean LAMBADA passages scored as the matching pool (of 3,984)
+  seed: 0
+
 matching:
   clean_matches_per_item: 5
   # Base difficulty used for matching: mean logp over checkpoints before
@@ -16,6 +24,8 @@ matching:
   difficulty_max_step_fraction: 0.10
   with_replacement: true
 
+# Primary H2 statistic (frozen 2026-12-01): the mean of d_i(k) over k = 0 .. post, item bootstrap.
+# H2 holds if its 95% interval is above zero and the pre-trend is not flagged.
 window:
   pre: 5      # event times -5 .. -1  (in checkpoints)
   post: 8     # event times  0 .. 8
