@@ -1,4 +1,4 @@
-// Seen or Solved: the five charts on the home page, drawn as SVG from data/pilot.json.
+// Seen or Solved: the charts on the home page, drawn as SVG from data/pilot.json and data/final.json.
 // Each chart redraws on resize; nothing animates or moves with the scroll.
 const NS = 'http://www.w3.org/2000/svg';
 const TOTAL = 143000;
@@ -128,10 +128,54 @@ function drawGroups(P) {
   line(svg, f.map((r) => [x(r[0]), y(r[1])]), C.accent, 2.5);
 }
 
+
+// final results (data/final.json, written by src/figures/site_results.py)
+function drawEvent(F, key, id, unit) {
+  const box = document.getElementById(id);
+  const rows = F[key];
+  if (!rows) return;
+  const { svg, w, h } = svgFor(box);
+  const m = { l: 52, r: 12, t: 10, b: 26 };
+  const lo = Math.min(...rows.map((r) => r[2])), hi = Math.max(...rows.map((r) => r[3]));
+  const pad = (hi - lo) * 0.08, y0 = lo - pad, y1 = hi + pad;
+  const x = (k) => m.l + ((k + 5) / 13) * (w - m.l - m.r), y = (v) => m.t + (1 - (v - y0) / (y1 - y0)) * (h - m.t - m.b);
+  const step = unit === 'tok' ? 0.01 : 0.1, dec = unit === 'tok' ? 2 : 1;
+  for (let v = Math.ceil(y0 / step) * step; v <= y1 + 1e-9; v += step) {
+    svg.append(el('line', { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), class: Math.abs(v) < 1e-9 ? 'zero-l' : 'grid-l' }));
+    svg.append(el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, (v > 1e-9 ? '+' : '') + v.toFixed(dec).replace('-', '−')));
+  }
+  svg.append(el('line', { x1: x(-0.5), x2: x(-0.5), y1: m.t, y2: h - m.b, stroke: C.amber, 'stroke-dasharray': '4 4', 'stroke-width': 1.5 }));
+  svg.append(el('text', { x: x(-0.5) + 6, y: m.t + 12, style: `fill:${C.amber}` }, 'first read'));
+  const up = rows.map((r) => [x(r[0]), y(r[3])]), dn = rows.map((r) => [x(r[0]), y(r[2])]).reverse();
+  svg.append(el('polygon', { points: [...up, ...dn].map((q) => q.join(',')).join(' '), fill: C.band }));
+  line(svg, rows.map((r) => [x(r[0]), y(r[1])]), C.accent, 2.5);
+  for (const r of rows) svg.append(el('circle', { cx: x(r[0]), cy: y(r[1]), r: 3, fill: C.accent }));
+  for (const k of [-5, 0, 5]) svg.append(el('text', { x: x(k), y: h - m.b + 18, 'text-anchor': 'middle' }, k === 0 ? '0' : (k > 0 ? `+${k}` : `−${-k}`)));
+}
+
+function drawCf(F) {
+  const box = document.getElementById('chart-cf');
+  const rows = F.cf;
+  if (!rows) return;
+  const { svg, w, h } = svgFor(box);
+  const m = { l: 40, r: 12, t: 6, b: 24 };
+  const x = logX(m.l, w - m.r), y = (v) => m.t + (1 - v / 0.6) * (h - m.t - m.b);
+  yAxis(svg, y, [0, 0.3, 0.6], m.l, w - m.r);
+  stepAxis(svg, x, h - m.b, [1000, 10000, 100000]);
+  line(svg, rows.map((r) => [x(r[0]), y(r[1])]), C.accent, 2.5);
+  line(svg, rows.map((r) => [x(r[0]), y(r[2])]), C.amber, 2, '5 4');
+}
+
 async function main() {
   let P;
   try { P = await (await fetch('data/pilot.json')).json(); } catch { return; }
   const charts = [['chart-acc', drawAcc], ['chart-cov', drawCov], ['chart-dates', drawDates], ['chart-seeds', drawSeeds], ['chart-groups', drawGroups]];
+  let F = null;
+  try { F = await (await fetch('data/final.json')).json(); } catch { F = null; }
+  // the full 5,153-passage LAMBADA coverage replaces the pilot's 500-passage sample (paper, Table 1)
+  if (F?.lambada_coverage) P.coverage = P.coverage.map((c) => (c.benchmark === 'lambada' ? F.lambada_coverage : c));
+  if (F) charts.push(['chart-event', () => drawEvent(F, 'event', 'chart-event', 'nats')],
+    ['chart-span', () => drawEvent(F, 'span', 'chart-span', 'tok')], ['chart-cf', () => drawCf(F)]);
   for (const [id, fn] of charts) {
     const box = document.getElementById(id);
     if (!box) continue;

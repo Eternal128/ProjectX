@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Seen or Solved: how much of an AI's test progress is memory</title>
-<meta name="description" content="A UofT AI student study that finds which test questions Pythia read in training, and when, to separate memorised answers from real skill.">
+<meta name="description" content="We found which test questions Pythia read in training, and the step it read each one. Reading them did not raise its scores: overlap is not inflation.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Seen or Solved: how much of an AI's test progress is memory">
 <meta property="og:description" content="We find which test questions Pythia read in training, and when, to separate memorised answers from real skill.">
@@ -66,7 +66,7 @@
       <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
     </nav>
     <div class="nav__actions">
-      <a class="btn btn--primary" href="proposal.html">Read the proposal</a>
+      <a class="btn btn--primary" href="seen_or_solved.pdf">Read the paper</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -79,9 +79,9 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <h1 id="hero-h">Memorised test answers in AI models</h1>
-        <p class="hero__lead">Pythia's test scores climb over 143,000 training steps. We find which test questions it read during training, and the step it read them, to split memory from skill.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="proposal.html">Read the proposal<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#findings">See findings</a></div>
-        <p class="hero__proof">A UofT AI student study, Project X 2026.</p>
+        <p class="hero__lead">Pythia's test scores climb over 143,000 training steps. We found which test questions it read during training and the step it read each one. Reading them did not raise its scores.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="seen_or_solved.pdf">Read the paper<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#results">See results</a></div>
+        <p class="hero__proof">James William Hanzell and Brady Li, University of Toronto. Project X 2026.</p>
       </div>
       <div class="hero__art span-6 start-7" style="--ground-bg:#2a4a6e;--ground-surface:#3a6390;--ground-ink:#e9edf3;--ground-muted:#b9c6d6;--ground-accent:#5ab9fc" data-fx="grain-gradient" data-fx-seed="7" role="img" aria-label="The study's search of Pythia's training data: a quarter of LAMBADA passages found, under 1% of the other tests; 877 passages usable">
         <div class="ly-piece ly-piece--main sw-win" aria-hidden="true">
@@ -118,7 +118,7 @@
     <div class="wrap">
       <div class="grid">
         <h2 class="span-5" id="findings-h">Every found passage, dated to its step</h2>
-        <p class="span-6 start-7">We searched the Pile for each test item and traced each copy to the batch Pythia trained on. So far the model does no better on passages it read: 48.7% right against 52.7% at the last step. <a class="link" href="#method">See how it is done</a></p>
+        <p class="span-6 start-7">We searched the Pile for each test item and traced each copy to the batch Pythia trained on. Reading them did not help: against matched passages it never read, the model's confidence in the answer moved by −0.04 nats after the read. <a class="link" href="#method">See how it is done</a></p>
       </div>
       <div class="ui app fill">
         <div class="app__pane app__pane--list">
@@ -158,40 +158,52 @@
     <div class="wrap">
       <div class="group">
         <div class="section-head">
-          <h2 id="results-h">Four results from the pilot. <span class="muted">Pythia 410M, 5,714 test items.</span></h2>
+          <h2 id="results-h">Overlap is not inflation. <span class="muted">Pythia 410M, 704 read LAMBADA passages, analysed once on a held-out split.</span></h2>
         </div>
         <div class="grid">
-          <article class="card card--row span-6">
-            <h3>Matches EleutherAI's published scores</h3>
-            <p>Our scoring lands within 0.4 points of the published accuracy at every checkpoint.</p>
-            <div class="panel panel--flush"><div class="chart chart--panel" id="chart-acc" role="img" aria-label="Accuracy of Pythia 410M on SciQ, PIQA, ARC-Easy and LAMBADA over training, our scoring as lines and EleutherAI's published accuracy as dots"></div></div>
-          </article>
-          <article class="card card--row span-6">
-            <h3>Finds few multiple-choice questions</h3>
-            <p>Under 1% of SciQ, ARC-Easy, PIQA and TriviaQA questions turn up. LAMBADA is the exception.</p>
-            <div class="panel panel--flush"><div class="chart chart--panel" id="chart-cov" role="img" aria-label="Share of each test found in the Pile with 95% intervals: LAMBADA 23%, the others under 1%"></div></div>
-          </article>
+        <article class="card card--row span-6">
+          <h3>Reading a passage gave no jump</h3>
+          <p>Read passages minus matched unread ones, by checkpoint from the first read: −0.04 nats on average (−0.09 to +0.01). A 1% rise in the answer's probability is ruled out.</p>
+          <div class="panel panel--flush"><div class="chart chart--panel" id="chart-event" role="img" aria-label="Event study: the difference between read and matched unread passages stays near zero before and after the first read, with 95% bands"></div></div>
+        </article>
+        <article class="card card--row span-6">
+          <h3>Exposure explains almost none of the progress</h3>
+          <p>Accuracy as observed (blue) and with every read removed (amber, dashed). Exposure accounts for −1.8% of the gain.</p>
+          <div class="panel panel--flush"><div class="chart chart--panel" id="chart-cf" role="img" aria-label="Observed LAMBADA accuracy over training and the counterfactual with exposure removed; the two curves nearly coincide"></div></div>
+        </article>
         </div>
-      </div>
-      <div class="grid">
+        <div class="grid">
+        <article class="card card--row span-6">
+          <h3>A fifth of LAMBADA was in the training data</h3>
+          <p>22.7% of LAMBADA passages turn up in the Pile with their answer, against under 1% of SciQ, ARC-Easy, PIQA and TriviaQA questions. Overlap is large; lift is not.</p>
+          <div class="panel panel--flush"><div class="chart chart--panel" id="chart-cov" role="img" aria-label="Share of each test found in the Pile with 95% intervals: LAMBADA 23%, the others under 1%"></div></div>
+        </article>
         <article class="card card--row span-6">
           <h3>Dates 1,107 passages to a step</h3>
-          <p>877 were first read between 10% and 90% of training, the window the study can use.</p>
+          <p>Every copy is traced to the training batch that held it and checked byte for byte. 877 were first read between 10% and 90% of training.</p>
           <div class="panel panel--flush"><div class="chart chart--panel" id="chart-dates" role="img" aria-label="When each LAMBADA passage was first read during training, with the usable window from 10% to 90% marked"></div></div>
         </article>
+        </div>
+        <div class="grid">
         <article class="card card--row span-6">
-          <h3>Reads one passage at different times</h3>
-          <p>Across ten training runs, a passage's first read moves by 112,925 steps at the median.</p>
+          <h3>A shuffle decides when each passage is read</h3>
+          <p>Across ten training runs that differ only in the shuffle seed, a passage's first read moves by 112,925 steps at the median: the timing is chance.</p>
           <div class="panel panel--flush"><div class="chart chart--panel" id="chart-seeds" role="img" aria-label="Eight passages, each first read at very different steps in ten training runs"></div></div>
         </article>
+        <article class="card card--row span-6">
+          <h3>Matches EleutherAI's published scores</h3>
+          <p>Our scoring lands within 0.4 points of the published accuracy at every checkpoint compared.</p>
+          <div class="panel panel--flush"><div class="chart chart--panel" id="chart-acc" role="img" aria-label="Accuracy of Pythia 410M on SciQ, PIQA, ARC-Easy and LAMBADA over training, our scoring as lines and EleutherAI's published accuracy as dots"></div></div>
+        </article>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="section" id="why" data-moment="letters-assemble" aria-labelledby="why-h">
     <div class="wrap">
-      <h2 class="mo-la__type" id="why-h">877 passages to test</h2>
-      <p class="mo-la__sub">Each counts as memory only if its score jumps right after the step that read it, against matched passages the model never saw. The pilot found the passages; the event study comes next.</p>
+      <h2 class="mo-la__type" id="why-h">704 reads, no jump</h2>
+      <p class="mo-la__sub">Each read passage was compared with matched passages the model never saw, before and after the step that read it. The score did not rise. A fifth of LAMBADA was in the training data, and reading it once or twice did not inflate the score.</p>
     </div>
   </section>
 
@@ -247,23 +259,25 @@
   <section class="section ground-surface" id="plan" style="--hm: 2" aria-labelledby="plan-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="plan-h">5 predictions, written before the results</h2>
+        <h2 id="plan-h">5 predictions, written before the results, and how they came out</h2>
       </div>
       <div class="grid grid--top">
         <ul class="rows span-6">
-          <li><span class="rows__name">Scores and ability tell different stories</span><p>Accuracy and IRT ability disagree on when progress speeds up.</p><span class="rows__value">IRT</span></li>
-          <li><span class="rows__name">Reading an item makes its score jump</span><p>The right answer gets likelier right after the read, with no rise before.</p><span class="rows__value">Event study</span></li>
-          <li><span class="rows__name">More copies, bigger jump</span><p>The effect grows with how many times the item was read.</p><span class="rows__value">Dose</span></li>
-          <li><span class="rows__name">The jump depends on ability</span><p>Memory and skill do not just add up.</p><span class="rows__value">Ability</span></li>
-          <li><span class="rows__name">Gains carry over to reworded items</span><p>Only part of the gain survives new wording.</p><span class="rows__value">Paraphrase</span></li>
+          <li><span class="rows__name">Scores and ability tell different stories</span><p>Accuracy and IRT ability disagree on when progress speeds up. <b>Both reach half and 90% of their gain at nearly the same checkpoints.</b></p><span class="rows__value">Not supported</span></li>
+          <li><span class="rows__name">Reading an item makes its score jump</span><p>The right answer gets likelier right after the read, with no rise before. <b>−0.04 nats (−0.09 to +0.01), with no pre-trend and a null placebo.</b></p><span class="rows__value">Not supported</span></li>
+          <li><span class="rows__name">More copies, bigger jump</span><p>The effect grows with how many times the item was read. <b>No gain at one, two or three copies.</b></p><span class="rows__value">Not supported</span></li>
+          <li><span class="rows__name">The jump depends on ability</span><p>Memory and skill do not just add up. <b>The effect falls as ability rises, the opposite of memorisation, and it cannot be told apart from time since the read.</b></p><span class="rows__value">Passes, reversed</span></li>
+          <li><span class="rows__name">Gains carry over to reworded items</span><p>Only part of the gain survives new wording. <b>There was no gain to carry over.</b></p><span class="rows__value">Not tested</span></li>
         </ul>
-        <div class="sw-log ui span-6 start-7" role="img" aria-label="The study's dated change log: thresholds committed on 4 November 2026 before any data, the search rate lowered on 15 November, and the go decision on 17 November with 877 usable passages">
+        <div class="sw-log ui span-6 start-7" role="img" aria-label="The study's dated change log: thresholds committed on 4 November 2026 before any data, the search rate lowered on 15 November, the go decision on 17 November, the analysis frozen and the main split analysed once on 1 December">
           <div class="sw-win__bar"><span class="sw-win__dots"><i></i><i></i><i></i></span><span>docs/prereg_changes.md</span></div>
           <div class="sw-log__body">
             <div class="sw-log__row"><span class="sw-log__date">4 Nov 2026</span><div><b>Thresholds committed</b><span>Set in configs before any data was seen.</span></div></div>
             <div class="sw-log__row"><span class="sw-log__date">15 Nov 2026</span><div><b>Search rate lowered</b><span>5 to 2 requests a second. No threshold changed.</span></div></div>
             <div class="sw-log__row"><span class="sw-log__date">17 Nov 2026</span><div><b>Go decision</b><span>877 usable passages against the 200 needed.</span></div><span class="sw-chip sw-chip--high">Go</span></div>
-            <div class="sw-log__row"><span class="sw-log__date">Week 2</span><div><b>Freeze</b><span>Analysis code fixed on a development split first.</span></div><span class="sw-chip sw-chip--low">Next</span></div>
+            <div class="sw-log__row"><span class="sw-log__date">1 Dec 2026</span><div><b>Freeze</b><span>Analysis code and decision rules fixed on the development split.</span></div><span class="sw-chip sw-chip--high">Done</span></div>
+            <div class="sw-log__row"><span class="sw-log__date">1 Dec 2026</span><div><b>Main split, analysed once</b><span>704 read passages. No jump; the development split agrees.</span></div><span class="sw-chip sw-chip--high">Done</span></div>
+            <div class="sw-log__row"><span class="sw-log__date">2 Dec 2026</span><div><b>Exploratory checks, labelled</b><span>IRT placebo and a copied-text control, added after the results and reported as found.</span></div></div>
           </div>
         </div>
       </div>
@@ -284,7 +298,7 @@
               <div><span class="sw-repo__dir">src/evals</span><span>Checkpoint scoring</span></div>
               <div><span class="sw-repo__dir">src/irt</span><span>Standard and exposure IRT</span></div>
               <div><span class="sw-repo__dir">src/event_study</span><span>Before and after, matched</span></div>
-              <div><span class="sw-repo__dir">docs/pilot.md</span><span>Every pilot number</span></div>
+              <div><span class="sw-repo__dir">paper/</span><span>The paper, rebuilt by one command</span></div>
             </div>
           </div>
         </div>
@@ -292,7 +306,8 @@
           <div class="faq__item"><h3>Is the AI cheating on its tests?</h3><p>Not on purpose. Test questions get posted online, and online text ends up in what these models read.</p></div>
           <div class="faq__item"><h3>Why Pythia and not ChatGPT?</h3><p>EleutherAI published exactly what Pythia read, in what order, and saved 154 checkpoints. That lets us date each read.</p></div>
           <div class="faq__item"><h3>What is the Pile?</h3><p>The public collection of text Pythia trained on: books, websites, papers and code, about 300 billion word pieces.</p></div>
-          <div class="faq__item"><h3>What have the pilot tests found?</h3><p>A quarter of LAMBADA passages were in the Pile, almost no other questions, and no boost on read passages so far.</p></div>
+          <div class="faq__item"><h3>What did the study find?</h3><p>A fifth of LAMBADA passages were in the Pile, and almost no other questions. Reading a passage once or twice did not raise the model's score on it, so its progress on LAMBADA is skill, not memory.</p></div>
+          <div class="faq__item"><h3>Does this mean contamination never matters?</h3><p>No. Other studies find gains when test items are read many times or by larger models. Here most passages were read once or twice, by a 410-million-parameter model.</p></div>
         </div>
       </div>
     </div>
@@ -303,8 +318,8 @@
   <div class="wrap">
     <div class="closing__cta close--word">
       <div class="section-head--split">
-        <div><h2 id="close-h">The full method and plan</h2><p class="t-lead">Thresholds, models and the twelve weeks, fixed before the results.</p></div>
-        <a class="btn btn--primary" href="proposal.html">Read the proposal<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        <div><h2 id="close-h">The paper</h2><p class="t-lead">Seven pages: the dating, the pre-registered analysis and every number, rebuilt from the repository by one command.</p></div>
+        <a class="btn btn--primary" href="seen_or_solved.pdf">Read the paper<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
       </div>
       <p class="close__word" aria-hidden="true">Seen or Solved</p>
     </div>
@@ -315,7 +330,7 @@
         </div>
         <div class="span-2 footer__col"><h3>Findings</h3><ul><li><a href="#findings">Found items</a></li><li><a href="#results">Results</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Method</h3><ul><li><a href="#method">Three steps</a></li><li><a href="#why">The test</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Plan</h3><ul><li><a href="#plan">Predictions</a></li><li><a href="proposal.html">Proposal</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Plan</h3><ul><li><a href="#plan">Predictions</a></li><li><a href="proposal.html">Proposal</a></li><li><a href="seen_or_solved.pdf">Paper</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Questions</h3><ul><li><a href="#questions">Answers</a></li><li><a href="https://github.com/Eternal128/ProjectX">GitHub</a></li></ul></div>
       </div>
       <div class="footer__legal">
@@ -328,7 +343,7 @@
 </footer>
 
 <nav class="actionbar" aria-label="Quick actions">
-  <a class="btn btn--primary" href="proposal.html">Read the proposal</a>
+  <a class="btn btn--primary" href="seen_or_solved.pdf">Read the paper</a>
 </nav>
 
 <script type="module" src="assets/system.js"></script>

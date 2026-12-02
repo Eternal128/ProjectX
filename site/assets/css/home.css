@@ -95,6 +95,7 @@
 .chart text { font: 400 13px var(--font-text); fill: var(--muted); }
 .chart .t-ink { fill: var(--ink); }
 .chart .grid-l { stroke: rgb(255 255 255 / .08); }
+.chart .zero-l { stroke: rgb(255 255 255 / .38); stroke-width: 1.2; }
 .chart--panel { position: absolute; inset: var(--s-6); width: auto; }
 #results .panel, #method .panel { --p-h: 300px; position: relative; background: var(--p-surface); }
 @media (max-width: 639px) { #results .panel { --p-h: 220px; } #method .panel { --p-h: 200px; } .chart--panel { inset: var(--s-4); } }
