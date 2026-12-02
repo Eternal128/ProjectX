@@ -1,6 +1,8 @@
 ---
 title: "Seen or Solved? Dating When a Language Model Read Its Test Questions, and Measuring What Reading Them Did"
-author: "Project X 2026 Research Stream · University of Toronto"
+author:
+  - "James William Hanzell · Brady Li"
+  - "University of Toronto · Project X 2026 Research Stream"
 ---
 
 ::: cols

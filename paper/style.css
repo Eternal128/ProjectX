@@ -94,3 +94,5 @@ html body .katex-display > .katex { font-size: 1.0em; }
 .m .acc > .b { display: block; }
 sup, sub { line-height: 0; }
 figure.wide, figure.wide figcaption { break-inside: avoid; }
+/* second author line is the affiliation, set in regular weight as in the ICML template */
+header#title-block-header p.author + p.author { font-weight: normal; margin-top: 2pt; }
