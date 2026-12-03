@@ -127,6 +127,14 @@ every sample of a document (a Books3 book spans about 50), the script reads the 
 finds the passage's offset and reads only the sample covering it: 2 reads a passage instead of ~66, with
 identical verified positions on the 8 passages checked both ways.
 
+**Result (2026-12-03, all 1,169 found LAMBADA passages).** 1,089 are dated in the deduplicated run (1,107 in the
+standard run; 1,031 in both) and 878 pass the timing filter (877 standard). 1,843 copies are verified inside a
+deduplicated training batch. Of 4,562 copy rows, 544 point to standard documents that deduplication removed;
+those passages are still read through the kept copy. Copies per dated passage: one for 461, two for 560 (mostly
+the same document read in both passes of the ~1.5 epochs), three or more for 68. First-read steps are
+unrelated across the two runs (correlation −0.03, median difference 38,833 steps), as a different shuffle
+predicts. Outputs: `data/exposure/lambada_dedup_dates.parquet`, `lambada_dedup_first_exposure.parquet`.
+
 ## Still open
 
 - **Off-by-one.** Whether batch `b` is first reflected in checkpoint `step b` or `step b+1`
