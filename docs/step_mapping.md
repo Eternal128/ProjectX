@@ -1,9 +1,8 @@
 # Step mapping: Pile position to Pythia training step
 
-**Status: resolved for standard Pythia (2026-11-15), verified on real items. For the
-deduplicated runs the training order is rebuilt and verified; finding a matched passage's
-document in the deduplicated Pile is still open.** Code: `src/exposure/pile_order.py`,
-`src/exposure/index_maps.py`, `src/exposure/date_items.py`.
+**Status: resolved for standard Pythia (2026-11-15) and for the deduplicated runs (2026-12-03), both verified
+on real items inside the training batch.** Code: `src/exposure/pile_order.py`, `src/exposure/index_maps.py`,
+`src/exposure/date_items.py`, `src/exposure/date_dedup.py`.
 
 Infini-gram returns positions in the Pile, not Pythia training steps. This document records
 how we map a matched passage to the step where Pythia trained on it, what it costs, and how
@@ -106,18 +105,30 @@ So the seed check has what it needs: the same passage read early in some runs an
 others, which compares a passage with itself instead of with other passages.
 PolyPythias runs exist for sizes up to 410M only.
 
+## Deduplicated runs: from a standard document to a deduplicated one (resolved 2026-12-03)
+
+Infini-gram indexes the standard Pile, so a found copy is a standard document, and the deduplicated Pile
+numbers its 134,318,121 documents differently. Lookups of deduplicated documents in infini-gram were ambiguous,
+because a kept document often has several copies in the standard Pile. The document lengths settle it:
+
+- Deduplication **kept the documents' order**, and each kept document is its standard document **without the
+  final end-of-document token** (token 0). The deduplicated lengths are therefore an ordered subsequence of the
+  standard lengths minus one.
+- A greedy walk (`date_dedup.align_sizes`, 40 s with numba) aligns **all 134,318,121** deduplicated documents and
+  ends on the last standard document (210,604,983). Consecutive matches are at most 35 standard documents
+  apart (median 1). The walk matches nothing beyond the first 31 documents if the off-by-one is dropped.
+- **40 random pairs read back token-identical** (deduplicated tokens = standard tokens minus the trailing 0).
+- The map is `data/step_mapping/dedup_to_standard.npy` (rebuilt by the script if missing).
+
+Each copy is then dated as in the standard run: its deduplicated document's training samples come from the
+rebuilt deduplicated maps (`index_maps --deduped`; 268,636,242 document slots, so a document can be read
+twice in the run's ~1.5 epochs), and each is verified in `pile-deduped-pythia-preshuffled`. Instead of reading
+every sample of a document (a Books3 book spans about 50), the script reads the deduplicated document once,
+finds the passage's offset and reads only the sample covering it: 2 reads a passage instead of ~66, with
+identical verified positions on the 8 passages checked both ways.
+
 ## Still open
 
-- **Finding a passage's document in the deduplicated Pile.** Infini-gram indexes the
-  standard Pile, and the deduplicated Pile numbers its 134M documents differently. A test
-  on 12 deduplicated documents spread across the file, looked up in infini-gram, gave
-  standard positions that roughly rise with the deduplicated position but not cleanly: a
-  kept document often has several copies in the standard Pile, so the order cannot be
-  read off one lookup. Two ways forward: (1) a binary search over deduplicated document
-  numbers that uses all copies of each probe (about 30 lookups per item), or (2) scanning
-  the deduplicated training file directly for the matched tokens (option a) on a machine
-  with a fast link. The dedup comparison is a secondary check (AGENTS.md), so this does
-  not block the main analysis.
 - **Off-by-one.** Whether batch `b` is first reflected in checkpoint `step b` or `step b+1`
   is still unconfirmed. It shifts `t0` by one step, far below the checkpoint spacing.
 - **Copies split across two samples.** A passage cut by a sample boundary fails the check

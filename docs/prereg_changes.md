@@ -175,3 +175,17 @@ rules, the precision measure (both labellers correct, 95% Wilson interval) and C
 **Why.** It is the last pre-registered step not yet done, and the paper reports its absence as a limitation.
 
 **Status.** No threshold, item set or result changes. Precision per tier will be reported as found.
+
+## 2026-12-03: deduplicated-run dating (pre-registered secondary check, method only)
+
+**What.** AGENTS.md Phase 1 step 4 asks for t0 and n in both the standard and the deduplicated runs; only the
+standard run had been dated, because a found copy (a standard Pile document) could not be located in the
+deduplicated Pile. The deduplicated Pile keeps the standard documents' order and drops each kept document's final
+end-of-document token, so its document lengths align, in order, with the standard lengths minus one: all
+134,318,121 deduplicated documents align and the alignment ends on the last standard document, and 40 random
+pairs are token-identical. `src/exposure/date_dedup.py` maps every found copy through this alignment, finds its
+samples in the rebuilt deduplicated training order, and verifies each in the deduplicated training file, exactly
+as for the standard run.
+
+**Status.** Dating only. No deduplicated scores or effects are computed; AGENTS.md keeps the deduplicated run a
+secondary check of dose, because deduplication changed the whole data distribution. Nothing in the paper changes.

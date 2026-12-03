@@ -90,3 +90,26 @@ def test_validation_sheet_scoring_helpers():
     assert abs(_kappa(a, pd.Series(["yes", "no", "yes", "no"]))) < 1e-9
     assert _find(np.array([5, 1, 2, 3, 9]), np.array([2, 3])) == 2
     assert _find(np.array([5, 1, 2]), np.array([7])) == -1
+
+
+def test_dedup_alignment_matches_kept_documents_in_order():
+    import numpy as np
+    from exposure.date_dedup import align_sizes
+
+    # standard lengths include the end-of-document token; deduplication drops documents 1 and 3 and that token
+    standard = np.array([5, 3, 8, 2, 8, 4])
+    m, j = align_sizes(standard, np.array([4, 7, 7, 3]))
+    assert j == 4 and m.tolist() == [0, 2, 4, 5]
+
+
+def test_dedup_alignment_on_the_cached_sizes_covers_every_document():
+    import numpy as np
+    import pytest
+    from common.config import REPO_ROOT
+
+    p = REPO_ROOT / "data" / "step_mapping" / "dedup_to_standard.npy"
+    if not p.exists():
+        pytest.skip("alignment not built (python -m exposure.date_dedup)")
+    m = np.load(p, mmap_mode="r")
+    assert len(m) == 134_318_121 and int(m[-1]) == 210_604_983
+    assert bool(np.all(np.diff(m[:5_000_000]) > 0))

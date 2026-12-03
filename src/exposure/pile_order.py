@@ -164,11 +164,12 @@ class TrainingOrder:
 
     def __init__(self, maps_dir: str | Path | None = None, name: str = MAPS):
         d = Path(maps_dir) if maps_dir else REPO_ROOT / "data" / "step_mapping" / "seed0"
-        self.doc_idx = np.load(d / f"{name}_doc_idx.npy", mmap_mode="r")
-        self.sample_idx = np.load(d / f"{name}_sample_idx.npy", mmap_mode="r")
+        pre = f"{name}_" if name else ""  # the rebuilt deduplicated maps are saved as plain doc_idx.npy etc.
+        self.doc_idx = np.load(d / f"{pre}doc_idx.npy", mmap_mode="r")
+        self.sample_idx = np.load(d / f"{pre}sample_idx.npy", mmap_mode="r")
         # int32 is enough (162M samples, 210M documents); built in chunks from a memory map so
         # the job fits in memory next to the scoring runs
-        self.inverse = _invert(np.load(d / f"{name}_shuffle_idx.npy", mmap_mode="r"))
+        self.inverse = _invert(np.load(d / f"{pre}shuffle_idx.npy", mmap_mode="r"))
         # one contiguous copy: searchsorted on the strided mmap column would copy it on every call
         self._sample_doc = np.ascontiguousarray(self.sample_idx[:, 0])
 
@@ -195,10 +196,14 @@ class TrainingOrder:
         """Unshuffled sample indices that contain any token of document `doc`."""
         out: list[int] = []
         for j in self.doc_position(doc).tolist():
-            a = int(np.searchsorted(self._sample_doc, j, side="left"))
-            b = int(np.searchsorted(self._sample_doc, j, side="right"))
-            out.extend(range(max(a - 1, 0), min(b, len(self._sample_doc) - 1)))
+            out.extend(self.samples_of_doc_at(j))
         return out
+
+    def samples_of_doc_at(self, j: int) -> list[int]:
+        """Unshuffled sample indices that contain any token of the document at doc_idx position `j`."""
+        a = int(np.searchsorted(self._sample_doc, j, side="left"))
+        b = int(np.searchsorted(self._sample_doc, j, side="right"))
+        return list(range(max(a - 1, 0), min(b, len(self._sample_doc) - 1)))
 
     def training_position(self, sample: int) -> int:
         return int(self.inverse[sample])
