@@ -26,6 +26,9 @@ def main(argv=None) -> None:
     ap.add_argument("--audit", action="store_true",
                     help="robustness: drop clean passages the missed-exposure audit found by a 13-word window "
                          "(data/exposure/clean_audit.parquet); writes to <output_dir>/<split>_audit/")
+    ap.add_argument("--audit-quotes", action="store_true",
+                    help="correction (docs/prereg_changes.md, 2026-12-04): as --audit, and also drop clean passages found "
+                         "once curly quotes are straightened (data/exposure/quote_recheck.parquet); writes <split>_audit_quotes/")
     ap.add_argument("--placebo", action="store_true",
                     help="validity check: a seeded half of the clean passages get the first-read steps of random exposed "
                          "passages and are compared with the other half; writes to <output_dir>/<split>_placebo/")
@@ -34,7 +37,7 @@ def main(argv=None) -> None:
     if args.split:
         suffix = "" if args.outcome == "answer" else f"_{args.outcome}"
         cfg["evals_path"] = f"data/evals/lambada_{args.split}{suffix}.parquet"
-        cfg["output_dir"] = (f"{cfg['output_dir']}/{args.split}{suffix}" + ("_audit" if args.audit else "")
+        cfg["output_dir"] = (f"{cfg['output_dir']}/{args.split}{suffix}" + ("_audit" if args.audit else "") + ("_audit_quotes" if args.audit_quotes else "")
                              + ("_placebo" if args.placebo else ""))
     models_cfg = load_config(cfg["models_config"])
     tf = load_config(cfg["exposure_config"])["timing_filter"]
@@ -48,9 +51,12 @@ def main(argv=None) -> None:
                                        total, tf["min_checkpoints_before_t0"], tf["t0_min_fraction"],
                                        tf["t0_max_fraction"]), axis=1)]
     clean = items[items["tier"] == "clean"]
-    if args.audit:
+    if args.audit or args.audit_quotes:
         aud = pd.read_parquet("data/exposure/clean_audit.parquet")
         hit = set(aud.loc[aud["window"].isin(["first13", "middle13"]) & (aud["count"] > 0), "item_id"])
+        if args.audit_quotes:
+            q = pd.read_parquet("data/exposure/quote_recheck.parquet")
+            hit |= set(q.loc[q["found"], "item_id"])
         print(f"audit: dropping {len(clean[clean['item_id'].isin(hit)])} of {len(clean)} clean passages")
         clean = clean[~clean["item_id"].isin(hit)]
 

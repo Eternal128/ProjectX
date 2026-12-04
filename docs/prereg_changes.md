@@ -189,3 +189,47 @@ as for the standard run.
 
 **Status.** Dating only. No deduplicated scores or effects are computed; AGENTS.md keeps the deduplicated run a
 secondary check of dose, because deduplication changed the whole data distribution. Nothing in the paper changes.
+
+## 2026-12-04: semantic "likely" tier for the clean pool (pre-registered task, method fixed before any similarity)
+
+**What.** AGENTS.md Phase 1 steps 2-3 define a `likely` tier (high semantic similarity to a Pile passage, no
+exact match) and Phase 4 step 1 a sensitivity check that adds it to each side in turn. It had not been built:
+the study's clean passages are those whose last 13 words are not in the Pile. `src/exposure/likely_tier.py`
+builds it for the 1,600 clean-pool passages with the settings already in `configs/exposure.yaml`, unchanged:
+8-word windows every 4 words; every window found 1 to 20 times has all its occurrences fetched (about 200
+index tokens of context each); windows found more than 20 times are common phrases that name no source and
+are counted but not fetched; `all-mpnet-base-v2` cosine similarity between the passage and each fetched
+context; tier by `tiering.assign_tier` with likely >= 0.85, clean < 0.50, ambiguous in between.
+
+**Order.** Run on the development split first; the main split is run with the same code. No threshold is
+changed after any similarity is seen; if the run is too slow, only the order or the number of passages per
+day changes, never the rule.
+
+**Pre-registered use (Phase 4 step 1).** The frozen event study rerun (a) with `likely` and `ambiguous`
+passages removed from the matching pool, and (b) with `likely` passages removed from the controls and added
+to the treated side at the training step of their best-matching document's first read, if that document can
+be dated. Reported as found, beside the main estimate; cannot change any H1-H5 verdict.
+
+## 2026-12-04: punctuation miss in the exact search (measurement error found on the development split)
+
+**What was found.** Piloting the likely tier on three development-split clean passages, two had near-verbatim
+Books3 copies in the Pile that the exact search missed (lambada-1054, lambada-1072). The cause is punctuation:
+LAMBADA writes quotes and apostrophes as curly characters (U+2018/2019/201C/201D), and these Books3 copies write
+them straight. Across all 5,153 passages, a last-13-word window with no quote mark is found in the Pile 42.9% of
+the time (n = 1,780), one with straight quotes only 20.2% (n = 1,993), and one with a curly quote 0.1% (n =
+1,380). Those 1,380 passages were effectively not searched, so they all count as clean. This is missed
+exposure of the kind every write-up already warns about, but larger than the audit measured, because the audit
+windows have the same problem. It biases every effect toward zero and makes the overlap shares lower bounds.
+
+**Correction, fixed before any corrected count is seen.** `src/exposure/quote_recheck.py` re-counts every
+searched window that contains a curly quote or an ellipsis character, after mapping ‘ ’ to ', “ ” to " and …
+to "...". A window is found if the original or the normalised form is in the Pile. It is run for the last-13
+window of all 5,153 passages and for the audit's first-13 and middle-13 windows of the 1,600 clean-pool
+passages. Dashes and accented letters (40 and 5 windows) are left as they are.
+
+**Use.** (1) Table 1's LAMBADA overlap is reported both as searched and corrected. (2) The missed-exposure audit
+is recomputed with the corrected windows, and the frozen event study is rerun with every clean-pool passage that
+any corrected window finds removed from the controls (the pre-registered `--audit` robustness check, with the
+corrected flags). (3) Newly found passages are not added to the treated group until they are dated and scored
+with the frozen pipeline, which is a separate, logged step. The frozen main analysis and its verdicts stay as
+registered; the corrected results are reported beside them as a correction, whatever they show.

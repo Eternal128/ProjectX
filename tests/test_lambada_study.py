@@ -113,3 +113,18 @@ def test_dedup_alignment_on_the_cached_sizes_covers_every_document():
     m = np.load(p, mmap_mode="r")
     assert len(m) == 134_318_121 and int(m[-1]) == 210_604_983
     assert bool(np.all(np.diff(m[:5_000_000]) > 0))
+
+
+def test_quote_normalise_maps_curly_quotes_and_ellipsis():
+    from exposure.quote_recheck import normalise
+
+    assert normalise("“You shouldn’t…”") == '"You shouldn\'t..."'
+    assert normalise("plain 'text' here") == "plain 'text' here"
+
+
+def test_likely_span_text_joins_infini_gram_spans():
+    from exposure.likely_tier import span_text
+
+    assert span_text({"spans": "[['a b ', None], ['c', 0], [' d', None]]"}) == "a b c d"
+    assert span_text({"spans": [["x  y", None]]}) == "x y"
+    assert span_text({}) == ""
