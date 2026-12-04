@@ -23,11 +23,12 @@ import json
 import numpy as np
 import pandas as pd
 
-from common.config import REPO_ROOT
+from common.config import REPO_ROOT, load_config
 
 OUT = REPO_ROOT / "docs" / "validation"
-SEED = 20261202
-PER_TIER = 100
+_CFG = load_config("configs/exposure.yaml")["hand_validation"]
+SEED = int(_CFG["seed"])  # 20261202, as logged in docs/prereg_changes.md
+PER_TIER = int(_CFG["items_per_tier"])
 CONTEXT = 70  # tokens of training text shown on each side of the match
 
 

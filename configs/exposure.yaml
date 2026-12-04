@@ -35,6 +35,6 @@ timing_filter:
 go_no_go:
   min_confirmed_after_timing_filter: 200
 
-hand_validation:
+hand_validation:            # read by exposure.validation_sheet; the sheets in docs/validation/ were drawn with these
   items_per_tier: 100
-  seed: 20260101
+  seed: 20261202
