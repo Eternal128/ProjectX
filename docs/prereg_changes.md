@@ -233,3 +233,22 @@ any corrected window finds removed from the controls (the pre-registered `--audi
 corrected flags). (3) Newly found passages are not added to the treated group until they are dated and scored
 with the frozen pipeline, which is a separate, logged step. The frozen main analysis and its verdicts stay as
 registered; the corrected results are reported beside them as a correction, whatever they show.
+
+**Result (2026-12-04).** `exposure.quote_recheck` re-counted 2,235 windows whose punctuation changed. Last-13
+windows with a curly quote are now found 20.7% of the time (286 of 1,383, against 2 as searched), close to the
+rate for windows with straight quotes. LAMBADA overlap rises from 22.7% (21.6-23.8) to **28.2% (27.0-29.4)** of
+5,153 passages. In the 1,600-passage clean pool, the missed-exposure audit rises from 294 (18.4%) to **418
+(26.1%, 24.0-28.3)** passages found by some 13-word window; 122 of them by their last-13 window. The frozen
+event study with all 418 removed from the controls (`event_study.run --audit-quotes`):
+
+| Split | Primary statistic, as registered | Audit (as searched) | Audit (corrected) | n |
+| --- | --- | --- | --- | --- |
+| main | -0.04 (-0.09 to +0.01) | -0.04 (-0.10 to +0.01) | -0.05 (-0.10 to +0.01) | 704 |
+| dev | -0.03 (-0.13 to +0.07) | -0.06 (-0.16 to +0.05) | -0.05 (-0.15 to +0.05) | 173 |
+
+The worst-case attenuation factor at the corrected share is 1/(1 - 0.261) = 1.35, which maps the main interval
+to -0.13 to +0.02 nats. No verdict changes. The paper's overlap figure and audit share are lower bounds as
+printed and need the corrected values; the 122 + 162 newly found passages are not yet dated or scored.
+
+**Likely tier.** Paused after three development passages: the punctuation miss explains the near-verbatim
+copies it was finding, and with the windows corrected it is rerun on the remaining clean passages as logged.
