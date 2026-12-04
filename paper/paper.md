@@ -317,15 +317,15 @@ passage points to, so a model that can read the passage gains little from having
 The null is consistent with controlled studies that find gains when test items are inserted repeatedly
 (Magar & Schwartz, 2022; Jiang et al., 2024): what matters is the dose, and here the dose is low.
 
-**Scope and next steps.** The causal claim covers one model (Pythia 410M), one benchmark (LAMBADA, the only
+**Limitations and next steps.** The causal claim covers one model (Pythia 410M), one benchmark (LAMBADA, the only
 one with enough overlap) and low doses (1 to 3 copies for most passages), and it concerns *lasting* lift: a bump shorter than
 our checkpoint spacing (median {{A_GAP}} steps, IQR {{A_GAP_IQR}}) would not be seen. Two measurement
 limits apply:
 exact search misses reworded copies, which biases estimates toward zero and which the audit bounds
-(Table 3), and the planned hand validation of exposure tiers was not done, though byte-level verification
+(Table 3), and the hand validation of exposure tiers (100 passages per tier, drawn) is not yet labelled, though byte-level verification
 in the batch makes false treatment dates unlikely. Each extension reuses the verified dating pipeline and
 the frozen analysis unchanged: larger Pythia models and high-copy items locate the dose at which lift
-begins; the deduplicated runs vary the dose by design; and the ten shuffle seeds, which read the same
+begins; the deduplicated run, in which 1,089 passages are already dated, varies the dose by design; and the ten shuffle seeds, which read the same
 passage at different steps, compare a passage with itself across runs; Pythia's 1,000-step checkpoints
 allow a dense grid around each read to resolve transient lift.
 
@@ -451,7 +451,23 @@ $k=-5,\dots,8$; five matches per treated passage, with replacement; 2,000 bootst
 strata. Priors, all normal with mean 0: standard deviation 1 for ability $\theta$, 2 for difficulty $b$, 0.5 for log discrimination $\log a$, and 1 for each exposure term $\delta$. Reproduction from the repository root: `event_study.lambada_split`;
 `evals.score_cpu --tag lambada_<split>`; `event_study.assemble --split <split>`; `event_study.run --split
 <split>` (and `--placebo`, `--audit`); `irt.run`; `irt.nuts_check`; `irt.placebo --which real|placebo`;
-`figures.paper_numbers`; `figures.paper_figs`; `paper/build.py`. All scoring ran on CPU.
+`figures.paper_numbers`; `figures.paper_figs`; `paper/build.py`. Seeds: scoring 1234, split and bootstrap 0, IRT 0,
+validation sample 20261202.
+
+## Paper Checklist {.unnumbered}
+
+**Compute.** Everything ran on one 4-core CPU machine with 16 GB of memory and no GPU. Scoring 30
+checkpoints took 2.7 hours of wall-clock time on the main split and 0.8 hours on the development split
+(scoring logs); the rebuilt training-order maps take 8.2 GB of disk. **Assets and licences.** Pythia 410M
+and its code (Apache 2.0); the Pile (custom terms on its Hugging Face card), read through infini-gram's
+public API and EleutherAI's pre-shuffled token files; LAMBADA (EleutherAI's copy, MIT), SciQ (CC BY-NC 3.0),
+ARC (CC BY-SA 4.0), TriviaQA (Apache 2.0); PIQA's source states no licence. We release code, configurations
+and per-passage records, no model or new dataset. **Human subjects and language models.** Hand validation
+is done by the two authors; no participants are recruited. No language model other than the Pythia
+checkpoints under study is part of the method. **Broader impact.** The method tells benchmark users when
+overlap with training data moves a score and when it does not. The main risk is over-reading a null: it
+covers low-dose exposure in one small model and does not license ignoring contamination at higher doses
+or scales. Every training document we point to is already public.
 
 </div>
 
