@@ -78,11 +78,43 @@ def check_against_published(maps_dir: Path = OUT / "seed0") -> bool:
     return ok
 
 
+def fetch_sizes(prefix: str, out: Path, chunk: int = 20_000_000) -> np.ndarray:
+    """Every document's token count, read from a published GPT-NeoX .idx file (int32, in document order).
+    Read in chunks with a resume file, so an interrupted download continues where it stopped."""
+    from exposure.pile_order import TokenizedPile
+
+    pile = TokenizedPile(prefix)
+    part = out.with_suffix(".part.npy")
+    have = np.load(part) if part.exists() else np.zeros(0, dtype=np.int32)
+    while len(have) < pile.n_docs:
+        lo = len(have)
+        have = np.concatenate([have, pile.sizes(lo, min(pile.n_docs, lo + chunk)).astype(np.int32)])
+        np.save(part, have)
+        print(f"{out.name}: {len(have):,} of {pile.n_docs:,} documents", flush=True)
+    np.save(out, have)
+    part.unlink(missing_ok=True)
+    return have
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--sizes", action="store_true",
+                    help="download per-document token counts (standard and deduplicated) from the published .idx files")
+    ap.add_argument("--fetch", action="store_true", help="download the published seed0 maps (Pythia's own run)")
     ap.add_argument("--check", action="store_true", help="rebuild the standard maps and compare with the published ones")
     ap.add_argument("--deduped", action="store_true", help="build the deduplicated maps (num_samples as for standard)")
     args = ap.parse_args(argv)
+    if args.sizes:
+        from exposure.pile_order import DEDUP_IDXMAP, IDXMAP
+
+        OUT.mkdir(parents=True, exist_ok=True)
+        for name, prefix in (("standard_sizes.npy", IDXMAP), ("deduped_sizes.npy", DEDUP_IDXMAP)):
+            if not (OUT / name).exists():
+                fetch_sizes(prefix, OUT / name)
+    if args.fetch:
+        from exposure.seed_dates import fetch_maps
+
+        print("fetched", fetch_maps(0))
     if args.check:
         print("standard maps match the published ones" if check_against_published() else "MISMATCH: do not use rebuilt maps")
     if args.deduped:
