@@ -23,16 +23,24 @@ CPU machine with a ~7 MB/s download link and the public infini-gram API (2 reque
 | --- | --- | --- | --- |
 | 1 | Benchmarks | `python -m evals.benchmarks` and `python -m evals.benchmarks --benchmarks lambada --out data/raw/items_lambada.jsonl` | 1 min |
 | 2 | Document sizes, published maps, byte-for-byte check | `python -m exposure.index_maps --sizes --fetch --check` | 15 min |
-| 3 | LAMBADA in the Pile (Table 1) | `python -m exposure.probe_coverage --lambada-all` | 45 min |
-| 4 | Date every found passage, verified in its batch | `python -m exposure.date_items --source lambada_all` | hours, resumable |
+| 3 | LAMBADA in the Pile (Table 1) | `python -m exposure.probe_coverage --lambada-all` | 45-80 min |
+| 4 | Date every found passage, verified in its batch | `python -m exposure.date_items --source lambada_all --workers 12` (network-bound; 4 workers take about 4 times as long) | 2.5 h, resumable |
 | 5 | Study items and the development / main split | `python -m event_study.lambada_split` | 1 min |
 | 6 | Missed-exposure audit and the punctuation recheck | `python -m exposure.audit_clean`, then `python -m exposure.quote_recheck` | 1.5 h |
 | 7 | Scores at 30 checkpoints (development, main, main with the copied-text control) | `python -m evals.score_cpu --items data/raw/items_lambada_<split>.jsonl --tag lambada_<split> --steps <the 30 steps in configs/models.yaml>` (add `--span` for the control) | 1 h, 3 h, 3 h |
 | 8 | Join scores and dates | `python -m event_study.assemble --split <split>` (`--outcome span` for the control) | 1 min |
-| 9 | Event study and its checks | `python -m event_study.run --split <split>` with `--placebo`, `--audit`, `--audit-quotes`, `--outcome span` | minutes |
-| 10 | IRT | `python -m irt.run --split <split>`, `python -m irt.nuts_check --split <split>`, `python -m irt.placebo --split main --which real\|placebo` | 1-2 h |
+| 9 | Event study and its checks | `python -m event_study.run --split <split>`, then the same with `--placebo`, `--audit` and `--audit-quotes` for each split, and with `--outcome span` and `--outcome span --placebo` for main | minutes |
+| 10 | IRT | `python -m irt.run --split <split>`, `python -m irt.nuts_check --split <split>`, `python -m irt.placebo --split main --which real\|placebo` | 15 min |
 | 11 | Deduplicated run (secondary) | `python -m exposure.index_maps --deduped`, then `python -m exposure.date_dedup` | 1 h |
-| 12 | Paper numbers, figures, PDF; website data | `python -m figures.paper_numbers`, `python -m figures.paper_figs`, `python paper/build.py`, `python -m figures.site_results` | minutes |
+| 12 | Paper numbers, figures, PDF; website data | `python -m figures.paper_numbers --split dev`, then `--split main`; `python -m figures.paper_figs`, `python paper/build.py`, `python -m figures.site_results` | minutes |
 
 The pilot (multiple-choice benchmarks, `data/evals/pilot/`) has its own commands in `docs/pilot.md`, and
 the seed check across the 10 training runs in `docs/step_mapping.md`.
+
+## Last full rebuild
+
+2026-12-05, from an empty `data/` on a fresh 4-core, 16 GB machine, about 12 hours end to end (scoring 7 h of it).
+Every count and estimate came back as recorded: 1,169 of 5,153 passages found; 1,107 dated, 877 past the timing
+filter; split 221/320 and 886/1,280; audit 294 as searched, 418 corrected; deduplicated run 1,089 dated, 878 past
+the filter. `paper/numbers.json` regenerated identical up to the last floating-point digit, and every figure
+identical up to matplotlib's random element ids and timestamps.
