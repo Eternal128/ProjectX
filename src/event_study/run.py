@@ -29,6 +29,9 @@ def main(argv=None) -> None:
     ap.add_argument("--audit-quotes", action="store_true",
                     help="correction (docs/prereg_changes.md, 2026-12-04): as --audit, and also drop clean passages found "
                          "once curly quotes are straightened (data/exposure/quote_recheck.parquet); writes <split>_audit_quotes/")
+    ap.add_argument("--corrected", action="store_true",
+                    help="correction (docs/prereg_changes.md, 2026-12-06): newly found passages that are dated join the exposed "
+                         "group (event_study.corrected --assemble), controls dropped as --audit-quotes; writes <split>_corrected/")
     ap.add_argument("--placebo", action="store_true",
                     help="validity check: a seeded half of the clean passages get the first-read steps of random exposed "
                          "passages and are compared with the other half; writes to <output_dir>/<split>_placebo/")
@@ -36,8 +39,9 @@ def main(argv=None) -> None:
     cfg = load_config(args.config)
     if args.split:
         suffix = "" if args.outcome == "answer" else f"_{args.outcome}"
-        cfg["evals_path"] = f"data/evals/lambada_{args.split}{suffix}.parquet"
-        cfg["output_dir"] = (f"{cfg['output_dir']}/{args.split}{suffix}" + ("_audit" if args.audit else "") + ("_audit_quotes" if args.audit_quotes else "")
+        args.audit_quotes = args.audit_quotes or args.corrected
+        cfg["evals_path"] = f"data/evals/lambada_{args.split}{suffix}" + ("_corrected" if args.corrected else "") + ".parquet"
+        cfg["output_dir"] = (f"{cfg['output_dir']}/{args.split}{suffix}" + ("_audit" if args.audit else "") + ("_corrected" if args.corrected else "_audit_quotes" if args.audit_quotes else "")
                              + ("_placebo" if args.placebo else ""))
     models_cfg = load_config(cfg["models_config"])
     tf = load_config(cfg["exposure_config"])["timing_filter"]

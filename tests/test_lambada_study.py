@@ -128,3 +128,36 @@ def test_likely_span_text_joins_infini_gram_spans():
     assert span_text({"spans": "[['a b ', None], ['c', 0], [' d', None]]"}) == "a b c d"
     assert span_text({"spans": [["x  y", None]]}) == "x y"
     assert span_text({}) == ""
+
+
+def test_corrected_split_draw_is_seeded_twenty_percent_and_sorted():
+    from event_study.corrected import draw_split
+
+    ids = [f"lambada-{i}" for i in (30, 4, 1000, 7, 12, 99, 5, 61, 8, 3)]
+    a, b = draw_split(ids, 0.2, 0), draw_split(list(reversed(ids)), 0.2, 0)
+    assert a.equals(b)  # depends only on the set of passages, not their order
+    assert (a["split"] == "dev").sum() == 2
+    assert a["item_id"].tolist() == sorted(ids, key=lambda s: int(s.split("-")[1]))
+
+
+def test_corrected_frame_relabels_dated_drops_undated_keeps_the_rest():
+    import pandas as pd
+
+    from event_study.corrected import corrected_frame
+
+    def rows(item, tier, t0):
+        return [{"model": "m", "data_version": "standard", "step": s, "benchmark": "lambada", "item_id": item,
+                 "y": 0, "logp": -1.0, "tier": tier, "t0": t0, "n": 0} for s in (1, 2)]
+
+    study = pd.DataFrame(rows("lambada-1", "confirmed", 500) + rows("lambada-2", "clean", None)
+                         + rows("lambada-3", "clean", None) + rows("lambada-4", "clean", None))
+    study["t0"] = study["t0"].astype("Int64")
+    extra = pd.DataFrame(rows("lambada-5", "clean", None) + rows("lambada-6", "clean", None))
+    first = pd.DataFrame({"item_id": ["2", "3", "5", "6"], "t0": [700.0, None, 900.0, None]})
+    out = corrected_frame(study, extra, first).drop_duplicates("item_id").set_index("item_id")
+    assert out.loc["lambada-1", "tier"] == "confirmed" and out.loc["lambada-1", "t0"] == 500  # registered, unchanged
+    assert out.loc["lambada-2", "tier"] == "confirmed" and out.loc["lambada-2", "t0"] == 700  # pool passage, now dated
+    assert out.loc["lambada-5", "tier"] == "confirmed" and out.loc["lambada-5", "t0"] == 900  # never scored, now added
+    assert "lambada-3" not in out.index and "lambada-6" not in out.index  # found but not dated: in neither group
+    assert out.loc["lambada-4", "tier"] == "clean" and pd.isna(out.loc["lambada-4", "t0"])
+    assert str(out["t0"].dtype) == "Int64"

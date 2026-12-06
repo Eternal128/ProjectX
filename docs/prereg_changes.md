@@ -252,3 +252,28 @@ printed and need the corrected values; the 122 + 162 newly found passages are no
 
 **Likely tier.** Paused after three development passages: the punctuation miss explains the near-verbatim
 copies it was finding, and with the windows corrected it is rerun on the remaining clean passages as logged.
+
+## 2026-12-06: dating and scoring the passages the punctuation fix found (correction, method fixed before any date or score)
+
+**Which passages.** The 284 LAMBADA passages whose last-13 window is absent from the Pile as searched and present
+once curly quotes are straightened (`data/exposure/quote_recheck.parquet`, window `last13`, count 0 and
+count_norm > 0). 122 are in the 1,600-passage clean pool (32 development, 90 main) and were scored as clean
+controls; 162 are outside it and have never been scored.
+
+**Dating.** `exposure.date_items --source lambada_quotes` dates them with the frozen pipeline, unchanged except that
+the infini-gram query and the token needle are the normalised window, the form that is in the Pile. Only a copy
+verified inside its training batch dates a passage, and the timing filter is the registered one.
+
+**Split for the 162.** They get a development / main assignment by the registered rule: a seeded 20% draw
+(`split.dev_fraction`, `numpy.random.default_rng(split.seed)` over the passages sorted by number), drawn before any
+of them is scored. The 122 keep the split they already have.
+
+**Scoring.** The 162 are scored at the same 30 checkpoints with the frozen scorer (`evals.score_cpu --tag
+lambada_quotes`); nothing already scored is rescored.
+
+**Corrected analysis.** `event_study.run --split <split> --corrected` reruns the frozen event study (same window,
+matching, bootstrap, pre-trend test and primary statistic) with corrected groups: exposed = the registered dated
+passages plus the newly dated ones; clean controls = the clean pool minus every passage any corrected window finds
+(the 418 of the `--audit-quotes` check), so no newly found passage stays a control. A newly found passage that is not
+dated is in neither group, as in the registered design. Development split first, main after. It is reported beside
+the registered result as a correction, whatever it shows; the registered verdicts are not replaced.

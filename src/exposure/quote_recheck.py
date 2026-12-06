@@ -31,6 +31,19 @@ def normalise(q: str) -> str:
     return q.translate(MAP).replace("…", "...")
 
 
+def newly_found() -> list[tuple[str, int, str]]:
+    """(item number, copies, normalised last-13 query) for every passage whose last-13 window is absent as
+    searched and present once normalised, sorted by number. Built exactly as main() builds the window."""
+    q = pd.read_parquet(REPO_ROOT / "data" / "exposure" / "quote_recheck.parquet")
+    q = q[(q["window"] == "last13") & (q["count"] == 0) & (q["count_norm"] > 0)]
+    lam = [json.loads(x) for x in download(LAMBADA_URL, "lambada_test_en.jsonl").read_text().splitlines() if x.strip()]
+    out = []
+    for item, c in zip(q["item_id"], q["count_norm"]):
+        i = int(item.split("-")[1])
+        out.append((str(i), int(c), normalise(clean_text(cov_windows(clean_text(lam[i]["text"]))["last"]))))
+    return sorted(out, key=lambda t: int(t[0]))
+
+
 def main() -> None:
     cfg = load_config("configs/exposure.yaml")
     client = InfiniGramClient.from_config(cfg)

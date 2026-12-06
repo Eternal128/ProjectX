@@ -60,6 +60,13 @@ def targets(source: str) -> list[dict]:
         lam = [json.loads(x) for x in download(LAMBADA_URL, "lambada_test_en.jsonl").read_text().splitlines() if x.strip()]
         return [{"benchmark": "lambada", "item_id": r.item_id, "tier": "window", "copies_found": int(r.count),
                  "query": windows(clean_text(lam[int(r.item_id)]["text"]))["last"]} for r in hits.itertuples()]
+    if source == "lambada_quotes":
+        # docs/prereg_changes.md, 2026-12-06: last-13 windows found only once curly quotes are straightened;
+        # the query (and so the token needle) is the normalised window, the form that is in the Pile
+        from exposure.quote_recheck import newly_found
+
+        return [{"benchmark": "lambada", "item_id": i, "tier": "window_quotes", "copies_found": c, "query": q}
+                for i, c, q in newly_found()]
     raise ValueError(source)
 
 
@@ -75,9 +82,9 @@ def passes_timing(t0, checkpoints, total_steps: int, cfg: dict) -> bool:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default="configs/exposure.yaml")
-    ap.add_argument("--source", choices=["pilot", "lambada", "lambada_all"], default="pilot",
+    ap.add_argument("--source", choices=["pilot", "lambada", "lambada_all", "lambada_quotes"], default="pilot",
                     help="pilot: found SciQ / ARC-Easy / PIQA questions; lambada: LAMBADA passages found by the "
-                         "coverage probe's sample; lambada_all: every LAMBADA passage found (probe_coverage --lambada-all)")
+                         "coverage probe's sample; lambada_all: every LAMBADA passage found (probe_coverage --lambada-all); lambada_quotes: passages found only once curly quotes are straightened (exposure.quote_recheck)")
     ap.add_argument("--max-copies", type=int, default=50)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--finished-only", action="store_true",
