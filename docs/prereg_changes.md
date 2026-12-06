@@ -277,3 +277,19 @@ passages plus the newly dated ones; clean controls = the clean pool minus every 
 (the 418 of the `--audit-quotes` check), so no newly found passage stays a control. A newly found passage that is not
 dated is in neither group, as in the registered design. Development split first, main after. It is reported beside
 the registered result as a correction, whatever it shows; the registered verdicts are not replaced.
+
+**Result (2026-12-06).** 265 of the 284 passages are dated in a verified training batch (93%; 95% for the passages
+found as searched) and 212 pass the timing filter. The 162 never-scored passages were split 32 development, 130 main,
+and scored at the 30 checkpoints. The frozen event study with corrected groups (`event_study.run --corrected`;
+primary statistic, item bootstrap):
+
+| Split | As registered | Audit (corrected) | Corrected groups | Pre-trend, corrected groups |
+| --- | --- | --- | --- | --- |
+| dev | -0.03 (-0.13 to +0.07), n = 173 | -0.05 (-0.15 to +0.05), n = 173 | -0.04 (-0.13 to +0.05), n = 221 | -0.02 (-0.11 to +0.08), not flagged |
+| main | -0.04 (-0.09 to +0.01), n = 704 | -0.05 (-0.10 to +0.01), n = 704 | **-0.02 (-0.07 to +0.03), n = 868** | -0.01 (-0.06 to +0.04), not flagged |
+
+Main-split controls: 1,190 clean passages (90 moved to the exposed group), 242 of them dropped as found by a corrected
+window, 948 used. No verdict changes: H2 needs the interval above zero, and it is not. Adding the 164 newly exposed
+main passages moves the estimate toward zero, not away from it. The registered result stands as registered; this
+row is reported beside it. Missed exposure that no 13-word window finds (paraphrase, other punctuation) still biases
+every estimate toward zero.

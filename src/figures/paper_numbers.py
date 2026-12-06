@@ -143,13 +143,14 @@ def h1_numbers(split: str) -> dict:
 
 
 def post_effect(split: str, variant: str) -> tuple | None:
-    """Mean post-read effect (k = 0..post) for an event-study variant directory: '', '_audit' or '_placebo'."""
+    """Mean post-read effect (k = 0..post) for an event-study variant directory: '', '_audit', '_audit_quotes', '_corrected' or '_placebo'."""
     cfg = load_config("configs/event_study.yaml")
     out = REPO_ROOT / cfg["output_dir"] / f"{split}{variant}"
     if not (out / "matches.parquet").exists():
         return None
     w = cfg["window"]
-    df = pd.read_parquet(REPO_ROOT / f"data/evals/lambada_{split}.parquet",
+    study = f"lambada_{split}_corrected" if variant == "_corrected" else f"lambada_{split}"  # event_study.corrected
+    df = pd.read_parquet(REPO_ROOT / f"data/evals/{study}.parquet",
                          columns=["model", "step", "benchmark", "item_id", "logp", "tier", "t0"])
     matches = pd.read_parquet(out / "matches.parquet")
     if variant == "_placebo":  # the fake first reads, as event_study.run drew and saved them

@@ -15,7 +15,7 @@ file carries its config hash and git commit in its metadata (`common.config.read
 
 Run from the repository root with `PYTHONPATH=src` and the dependencies in `pyproject.toml`
 (`pip install -e ".[dev,exposure]"` plus `torch` and `transformers` from the `eval` extra; the
-evaluation harness itself is not needed). Every Pile search is cached in
+evaluation harness itself is not needed). Dating (`exposure.date_items`) peaks at about 13 GB while it loads the training order, so run it alone, not beside scoring. Every Pile search is cached in
 `exposure/infini_gram_cache/`, so a stopped step resumes by running it again. Times are for a 4-core
 CPU machine with a ~7 MB/s download link and the public infini-gram API (2 requests a second).
 
@@ -30,6 +30,7 @@ CPU machine with a ~7 MB/s download link and the public infini-gram API (2 reque
 | 7 | Scores at 30 checkpoints (development, main, main with the copied-text control) | `python -m evals.score_cpu --items data/raw/items_lambada_<split>.jsonl --tag lambada_<split> --steps <the 30 steps in configs/models.yaml>` (add `--span` for the control) | 1 h, 3 h, 3 h |
 | 8 | Join scores and dates | `python -m event_study.assemble --split <split>` (`--outcome span` for the control) | 1 min |
 | 9 | Event study and its checks | `python -m event_study.run --split <split>`, then the same with `--placebo`, `--audit` and `--audit-quotes` for each split, and with `--outcome span` and `--outcome span --placebo` for main | minutes |
+| 9b | Correction: passages found once curly quotes are straightened (docs/prereg_changes.md, 2026-12-06) | `python -m exposure.date_items --source lambada_quotes --workers 12`, `python -m event_study.corrected --draw`, `python -m evals.score_cpu --items data/raw/items_lambada_quotes.jsonl --tag lambada_quotes --steps <the 30 steps>`, then for each split `python -m event_study.corrected --assemble --split <split>` and `python -m event_study.run --split <split> --corrected` | 1.2 h |
 | 10 | IRT | `python -m irt.run --split <split>`, `python -m irt.nuts_check --split <split>`, `python -m irt.placebo --split main --which real\|placebo` | 15 min |
 | 11 | Deduplicated run (secondary) | `python -m exposure.index_maps --deduped`, then `python -m exposure.date_dedup` | 1 h |
 | 12 | Paper numbers, figures, PDF; website data | `python -m figures.paper_numbers --split dev`, then `--split main`; `python -m figures.paper_figs`, `python paper/build.py`, `python -m figures.site_results` | minutes |
