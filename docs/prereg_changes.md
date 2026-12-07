@@ -293,3 +293,18 @@ window, 948 used. No verdict changes: H2 needs the interval above zero, and it i
 main passages moves the estimate toward zero, not away from it. The registered result stands as registered; this
 row is reported beside it. Missed exposure that no 13-word window finds (paraphrase, other punctuation) still biases
 every estimate toward zero.
+
+## 2026-12-07: likely tier resumed after the punctuation fix (method change, before any similarity is seen)
+
+Two changes to the 2026-12-04 likely-tier method, both forced by the punctuation miss; thresholds, window size,
+stride, fetch cap, embedding model and the pre-registered use are unchanged.
+
+1. **Passages.** The tier is built for the clean-pool passages that no corrected 13-word window finds (1,182 of
+   1,600: 234 development, 948 main), which are exactly the controls of the corrected analysis. The other 418
+   are already counted as found and are out of the controls; giving them a similarity score would change nothing.
+2. **Punctuation.** Each passage's text is normalised (curly quotes and apostrophes straightened, ellipsis
+   character to "...", as `exposure.quote_recheck.normalise`) before it is cut into 8-word windows and embedded, so
+   that the windows can match the Pile's books at all.
+
+The three development passages searched on 2026-12-04 were lost with the container's data and are searched again
+with the rest. Development split first; the main split with the same code after.

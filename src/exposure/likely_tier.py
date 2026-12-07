@@ -4,6 +4,9 @@
     PYTHONPATH=src python -m exposure.likely_tier --split main       # then the main split
     PYTHONPATH=src python -m exposure.likely_tier --summarise        # tiers for both, once both are done
 
+2026-12-07 (docs/prereg_changes.md): built for the clean-pool passages no corrected 13-word window finds, with
+the passage text's curly quotes and ellipses normalised (exposure.quote_recheck.normalise) before windowing.
+
 A clean study passage has no exact copy of its last 13 words (ending in the answer word) in the Pile, but a
 reworded or partial copy would be missed. Following AGENTS.md and configs/exposure.yaml, each clean-pool passage
 (data/exposure/lambada_split.parquet, tier "clean") is cut into short word windows (retrieval.short_ngram_tokens
@@ -42,12 +45,17 @@ DISP_LEN = 200  # index tokens of context fetched around each occurrence (about 
 
 
 def passages() -> pd.DataFrame:
+    """Clean-pool passages no corrected 13-word window finds, text with punctuation normalised
+    (docs/prereg_changes.md, 2026-12-07)."""
+    from exposure.quote_recheck import found_by_corrected_windows, normalise
+
     items = {}
     for line in (REPO_ROOT / "data" / "raw" / "items_lambada.jsonl").read_text().splitlines():
         r = json.loads(line)
-        items[r["item_id"]] = clean_text(r["prompt"] + r["choices"][r["answer"]])
+        items[r["item_id"]] = normalise(clean_text(r["prompt"] + r["choices"][r["answer"]]))
     split = pd.read_parquet(REPO_ROOT / "data" / "exposure" / "lambada_split.parquet")
-    pool = split[split["tier"] == "clean"][["item_id", "split"]].sort_values("item_id").reset_index(drop=True)
+    pool = split[(split["tier"] == "clean") & ~split["item_id"].isin(found_by_corrected_windows())]
+    pool = pool[["item_id", "split"]].sort_values("item_id").reset_index(drop=True)
     pool["text"] = pool["item_id"].map(items)
     return pool
 

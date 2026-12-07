@@ -31,6 +31,15 @@ def normalise(q: str) -> str:
     return q.translate(MAP).replace("…", "...")
 
 
+def found_by_corrected_windows() -> set[str]:
+    """Passages any corrected 13-word window finds: the audit's first-13 / middle-13 hits as searched plus every
+    window quote_recheck finds (the set event_study.run --audit-quotes drops from the controls)."""
+    aud = pd.read_parquet(REPO_ROOT / "data" / "exposure" / "clean_audit.parquet")
+    q = pd.read_parquet(REPO_ROOT / "data" / "exposure" / "quote_recheck.parquet")
+    hit = set(aud.loc[aud["window"].isin(["first13", "middle13"]) & (aud["count"] > 0), "item_id"])
+    return hit | set(q.loc[q["found"], "item_id"])
+
+
 def newly_found() -> list[tuple[str, int, str]]:
     """(item number, copies, normalised last-13 query) for every passage whose last-13 window is absent as
     searched and present once normalised, sorted by number. Built exactly as main() builds the window."""
