@@ -316,3 +316,23 @@ Check (b), likely passages moved to the treated side, needs their best-matching 
 after. A code fix found on the development split, before any similarity was used in a result: passages with no
 candidate carried a missing similarity that pandas turns into NaN, which the tier rule read as "ambiguous"; it is now
 read as "no candidate", which the registered rule makes `clean` (tests/test_exposure.py).
+
+**Result (2026-12-07), likely tier and sensitivity check (a).** Tier of the 1,182 corrected controls (registered
+thresholds: likely >= 0.85, clean < 0.50):
+
+| Split | clean | ambiguous | likely |
+| --- | --- | --- | --- |
+| dev | 200 | 30 | 4 |
+| main | 793 | 112 | 43 |
+
+Check (a), the corrected analysis with likely and ambiguous passages removed from the controls (primary statistic,
+item bootstrap):
+
+| Split | Corrected groups | Check (a) | Controls used | Pre-trend, check (a) |
+| --- | --- | --- | --- | --- |
+| dev | -0.04 (-0.13 to +0.05), n = 221 | -0.06 (-0.15 to +0.03), n = 221 | 200 of 234 | -0.01 (-0.10 to +0.08), not flagged |
+| main | -0.02 (-0.07 to +0.03), n = 868 | **-0.02 (-0.06 to +0.03), n = 868** | 793 of 948 | -0.02 (-0.06 to +0.03), not flagged |
+
+No verdict changes. Removing the 155 main-split controls that look like the Pile moves the estimate by less than
+0.01 and the interval still covers zero, so near-duplicate controls are not what holds the effect at zero. Check (b),
+likely passages moved to the treated side, is next and needs their best-matching documents dated first.
