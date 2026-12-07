@@ -32,6 +32,9 @@ def main(argv=None) -> None:
     ap.add_argument("--corrected", action="store_true",
                     help="correction (docs/prereg_changes.md, 2026-12-06): newly found passages that are dated join the exposed "
                          "group (event_study.corrected --assemble), controls dropped as --audit-quotes; writes <split>_corrected/")
+    ap.add_argument("--likely", action="store_true",
+                    help="sensitivity check (a) (docs/prereg_changes.md, 2026-12-07): as --corrected, and also drop clean "
+                         "passages the likely tier marks likely or ambiguous (exposure.likely_tier); writes <split>_likely/")
     ap.add_argument("--placebo", action="store_true",
                     help="validity check: a seeded half of the clean passages get the first-read steps of random exposed "
                          "passages and are compared with the other half; writes to <output_dir>/<split>_placebo/")
@@ -39,9 +42,10 @@ def main(argv=None) -> None:
     cfg = load_config(args.config)
     if args.split:
         suffix = "" if args.outcome == "answer" else f"_{args.outcome}"
+        args.corrected = args.corrected or args.likely
         args.audit_quotes = args.audit_quotes or args.corrected
         cfg["evals_path"] = f"data/evals/lambada_{args.split}{suffix}" + ("_corrected" if args.corrected else "") + ".parquet"
-        cfg["output_dir"] = (f"{cfg['output_dir']}/{args.split}{suffix}" + ("_audit" if args.audit else "") + ("_corrected" if args.corrected else "_audit_quotes" if args.audit_quotes else "")
+        cfg["output_dir"] = (f"{cfg['output_dir']}/{args.split}{suffix}" + ("_audit" if args.audit else "") + ("_likely" if args.likely else "_corrected" if args.corrected else "_audit_quotes" if args.audit_quotes else "")
                              + ("_placebo" if args.placebo else ""))
     models_cfg = load_config(cfg["models_config"])
     tf = load_config(cfg["exposure_config"])["timing_filter"]
@@ -63,6 +67,17 @@ def main(argv=None) -> None:
             hit |= set(q.loc[q["found"], "item_id"])
         print(f"audit: dropping {len(clean[clean['item_id'].isin(hit)])} of {len(clean)} clean passages")
         clean = clean[~clean["item_id"].isin(hit)]
+    if args.likely:
+        from exposure.likely_tier import tiers
+
+        t = tiers()
+        t = t[t["split"] == args.split]
+        missing = set(clean["item_id"]) - set(t["item_id"])
+        if missing:
+            raise SystemExit(f"likely tier not finished for {len(missing)} control passages of split {args.split}")
+        drop = set(t.loc[t["tier"].isin(["likely", "ambiguous"]), "item_id"])
+        print(f"likely tier: dropping {len(clean[clean['item_id'].isin(drop)])} of {len(clean)} clean passages")
+        clean = clean[~clean["item_id"].isin(drop)]
 
     diff = base_difficulty(df, cfg["matching"]["difficulty_max_step_fraction"] * total)
     if args.placebo:

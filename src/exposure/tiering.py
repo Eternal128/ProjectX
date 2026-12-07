@@ -40,7 +40,9 @@ def assign_tier(qa_exact_match: bool, max_similarity: float | None, th: TierThre
     """
     if qa_exact_match:
         return CONFIRMED
-    sim = -1.0 if max_similarity is None else float(max_similarity)
+    # no candidate: None, or NaN once the value has passed through a pandas column (NaN compares false everywhere
+    # and would otherwise fall through to AMBIGUOUS)
+    sim = -1.0 if max_similarity is None or max_similarity != max_similarity else float(max_similarity)
     if sim >= th.likely_min_similarity:
         return LIKELY
     if sim < th.clean_max_similarity:

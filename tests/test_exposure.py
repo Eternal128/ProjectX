@@ -27,6 +27,7 @@ def test_tiers():
     assert assign_tier(False, 0.9, th) == LIKELY
     assert assign_tier(False, 0.3, th) == CLEAN
     assert assign_tier(False, None, th) == CLEAN
+    assert assign_tier(False, float("nan"), th) == CLEAN  # None after a pandas round trip
     assert assign_tier(False, 0.6, th) == AMBIGUOUS
 
 

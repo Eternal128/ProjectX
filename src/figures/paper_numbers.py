@@ -149,7 +149,7 @@ def post_effect(split: str, variant: str) -> tuple | None:
     if not (out / "matches.parquet").exists():
         return None
     w = cfg["window"]
-    study = f"lambada_{split}_corrected" if variant == "_corrected" else f"lambada_{split}"  # event_study.corrected
+    study = f"lambada_{split}_corrected" if variant in ("_corrected", "_likely") else f"lambada_{split}"  # event_study.corrected
     df = pd.read_parquet(REPO_ROOT / f"data/evals/{study}.parquet",
                          columns=["model", "step", "benchmark", "item_id", "logp", "tier", "t0"])
     matches = pd.read_parquet(out / "matches.parquet")

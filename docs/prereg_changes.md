@@ -308,3 +308,11 @@ stride, fetch cap, embedding model and the pre-registered use are unchanged.
 
 The three development passages searched on 2026-12-04 were lost with the container's data and are searched again
 with the rest. Development split first; the main split with the same code after.
+
+**Sensitivity check (a), how it is run (2026-12-07, before any event-study result with it).** Because the tier is
+built on the corrected controls, check (a) is `event_study.run --split <split> --likely`: the corrected analysis
+(`--corrected`) with every `likely` or `ambiguous` passage also removed from the controls. Development split first.
+Check (b), likely passages moved to the treated side, needs their best-matching documents dated first and comes
+after. A code fix found on the development split, before any similarity was used in a result: passages with no
+candidate carried a missing similarity that pandas turns into NaN, which the tier rule read as "ambiguous"; it is now
+read as "no candidate", which the registered rule makes `clean` (tests/test_exposure.py).

@@ -130,11 +130,18 @@ def run(split: str, limit: int | None, cfg: dict) -> None:
               f"{len(rec['cands'])} candidates, max sim {sim if sim is None else round(sim, 3)}", flush=True)
 
 
-def summarise(cfg: dict) -> pd.DataFrame:
-    th = TierThresholds.from_config(cfg)
+def tiers(cfg: dict | None = None) -> pd.DataFrame:
+    """item_id, split, max_similarity, tier for every passage searched so far (from the resume file)."""
+    th = TierThresholds.from_config(cfg or load_config("configs/exposure.yaml"))
     rows = [json.loads(x) for x in PART.read_text().splitlines() if x.strip()]
     df = pd.DataFrame(rows).drop_duplicates("item_id", keep="last")
     df["tier"] = [assign_tier(False, s, th) for s in df["max_similarity"]]
+    return df
+
+
+def summarise(cfg: dict) -> pd.DataFrame:
+    th = TierThresholds.from_config(cfg)
+    df = tiers(cfg)
     df["best_text"] = [b["text"] if b else "" for b in df["best"]]
     df["best_doc"] = [b["doc_ix"] if b else -1 for b in df["best"]]
     df = df.drop(columns=["best"])
