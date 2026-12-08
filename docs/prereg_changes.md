@@ -336,3 +336,31 @@ item bootstrap):
 No verdict changes. Removing the 155 main-split controls that look like the Pile moves the estimate by less than
 0.01 and the interval still covers zero, so near-duplicate controls are not what holds the effect at zero. Check (b),
 likely passages moved to the treated side, is next and needs their best-matching documents dated first.
+
+## 2026-12-08: sensitivity check (b), how it is run (fixed before any check (b) date or effect is seen)
+
+Check (b) as registered on 2026-12-04: `likely` passages leave the controls and join the treated side at the
+training step of their best-matching document's first read, if that document can be dated. Details, all fixed now:
+
+1. **Which document.** The candidate with the highest similarity in the likely tier (`best_doc`, an infini-gram
+   document of `v4_piletrain_llama`), and only that one; other copies of its window are not dated.
+2. **Dating.** As `exposure.date_items`: the 8-word window that retrieved that document is the needle; Pythia's
+   document is the nearest one holding the needle's GPT-NeoX tokens (`pile_order.find_neox_docs`); its training
+   samples are read and a sample counts only if the needle is in it (verified). `t0` is the first verified step.
+   `src/exposure/date_likely.py`, resumable, writes `data/exposure/lambada_likely_first_exposure.parquet`.
+3. **Groups.** On top of the corrected analysis (`--corrected`), `event_study.run --split <split> --likely-treated`
+   moves every dated `likely` passage to the exposed group with that `t0`, subject to the same timing filter as
+   every exposed passage. A `likely` passage that is not dated, or fails the timing filter, is in neither group.
+   `ambiguous` passages stay in the controls, as registered (check (a) is the one that drops them).
+4. **Order.** Development split (4 likely passages) first; the main split (43) with the same code after.
+   Reported beside the main estimate; cannot change any H1-H5 verdict.
+
+**Development result (2026-12-08), check (b).** Of the 4 development `likely` passages, 3 have their best-matching
+document dated (one document was found in Pythia's data but the window was in none of its training samples, so it
+is not dated and leaves the controls); 2 pass the timing filter and join the exposed group.
+
+| Split | Corrected groups | Check (a) | Check (b) | Pre-trend, check (b) |
+| --- | --- | --- | --- | --- |
+| dev | -0.04 (-0.13 to +0.05), n = 221 | -0.06 (-0.15 to +0.03), n = 221 | -0.05 (-0.13 to +0.04), n = 223 | -0.02 (-0.12 to +0.07), not flagged |
+
+Code fixed on the development split; the main split is run with it unchanged.

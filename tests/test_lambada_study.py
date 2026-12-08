@@ -161,3 +161,18 @@ def test_corrected_frame_relabels_dated_drops_undated_keeps_the_rest():
     assert "lambada-3" not in out.index and "lambada-6" not in out.index  # found but not dated: in neither group
     assert out.loc["lambada-4", "tier"] == "clean" and pd.isna(out.loc["lambada-4", "t0"])
     assert str(out["t0"].dtype) == "Int64"
+
+
+def test_likely_treated_moves_dated_likely_drops_undated_keeps_the_rest():
+    from event_study.corrected import likely_treated
+
+    items = pd.DataFrame({"item_id": ["a", "b", "c", "d", "e"],
+                          "tier": ["confirmed", "clean", "clean", "clean", "clean"],
+                          "t0": pd.array([5000, None, None, None, None], dtype="Int64")})
+    first = pd.DataFrame({"item_id": ["b", "c", "z"], "t0": [20000, None, 30000]})
+    out = likely_treated(items, {"b", "c"}, first).set_index("item_id")
+    assert list(out.index) == ["a", "b", "d", "e"]  # c is likely but undated: in neither group
+    assert out.loc["b", "tier"] == "confirmed" and out.loc["b", "t0"] == 20000
+    assert out.loc["a", "t0"] == 5000 and out.loc["d", "tier"] == "clean" and pd.isna(out.loc["d", "t0"])
+    # z is dated but not likely in this split: it is not added
+    assert "z" not in out.index

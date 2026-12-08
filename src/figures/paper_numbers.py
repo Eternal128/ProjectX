@@ -143,18 +143,20 @@ def h1_numbers(split: str) -> dict:
 
 
 def post_effect(split: str, variant: str) -> tuple | None:
-    """Mean post-read effect (k = 0..post) for an event-study variant directory: '', '_audit', '_audit_quotes', '_corrected' or '_placebo'."""
+    """Mean post-read effect (k = 0..post) for an event-study variant directory: '', '_audit', '_audit_quotes', '_corrected', '_likely', '_likely_treated' or '_placebo'."""
     cfg = load_config("configs/event_study.yaml")
     out = REPO_ROOT / cfg["output_dir"] / f"{split}{variant}"
     if not (out / "matches.parquet").exists():
         return None
     w = cfg["window"]
-    study = f"lambada_{split}_corrected" if variant in ("_corrected", "_likely") else f"lambada_{split}"  # event_study.corrected
+    study = f"lambada_{split}_corrected" if variant in ("_corrected", "_likely", "_likely_treated") else f"lambada_{split}"  # event_study.corrected
     df = pd.read_parquet(REPO_ROOT / f"data/evals/{study}.parquet",
                          columns=["model", "step", "benchmark", "item_id", "logp", "tier", "t0"])
     matches = pd.read_parquet(out / "matches.parquet")
     if variant == "_placebo":  # the fake first reads, as event_study.run drew and saved them
         exposed = pd.read_parquet(out / "placebo_items.parquet")[["model", "benchmark", "item_id", "t0"]]
+    elif variant == "_likely_treated":  # likely passages moved to the exposed side carry t0 only in run's own file
+        exposed = pd.read_parquet(out / "exposed_items.parquet")[["model", "benchmark", "item_id", "t0"]]
     else:
         exposed = matches[["model", "benchmark", "item_id"]].drop_duplicates().merge(
             df.drop_duplicates(["model", "benchmark", "item_id"])[["model", "benchmark", "item_id", "t0"]])

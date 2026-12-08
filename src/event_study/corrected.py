@@ -76,6 +76,21 @@ def corrected_frame(study: pd.DataFrame, extra: pd.DataFrame, first: pd.DataFram
     return df[EVAL_COLUMNS].sort_values(["item_id", "step"]).reset_index(drop=True)
 
 
+def likely_treated(items: pd.DataFrame, likely: set[str], first: pd.DataFrame) -> pd.DataFrame:
+    """Sensitivity check (b) (docs/prereg_changes.md, 2026-12-08). items: one row per passage (item_id, tier, t0);
+    likely: the split's `likely` passages; first: exposure.date_likely first exposures (item_id, t0). A dated likely
+    passage becomes `confirmed` at its t0 (the timing filter is applied later, as for every exposed passage); an
+    undated one is removed, so it is in neither group."""
+    dated = first.dropna(subset=["t0"])
+    t0 = {i: int(t) for i, t in zip(dated["item_id"], dated["t0"]) if i in likely}
+    out = items[~items["item_id"].isin(likely - set(t0))].copy()
+    hit = out["item_id"].isin(set(t0))
+    out.loc[hit, "tier"] = "confirmed"
+    out["t0"] = out["t0"].astype("Int64")
+    out.loc[hit, "t0"] = out.loc[hit, "item_id"].map(t0).astype("Int64")
+    return out
+
+
 def assemble(split: str, model: str = "pythia-410m") -> pd.DataFrame:
     study = pd.read_parquet(REPO_ROOT / "data" / "evals" / f"lambada_{split}.parquet")
     first = pd.read_parquet(EXP / "lambada_quotes_first_exposure.parquet")

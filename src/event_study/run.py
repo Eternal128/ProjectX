@@ -35,6 +35,10 @@ def main(argv=None) -> None:
     ap.add_argument("--likely", action="store_true",
                     help="sensitivity check (a) (docs/prereg_changes.md, 2026-12-07): as --corrected, and also drop clean "
                          "passages the likely tier marks likely or ambiguous (exposure.likely_tier); writes <split>_likely/")
+    ap.add_argument("--likely-treated", action="store_true",
+                    help="sensitivity check (b) (docs/prereg_changes.md, 2026-12-08): as --corrected, and likely passages whose "
+                         "best-matching document is dated (exposure.date_likely) join the exposed group; undated ones leave "
+                         "the controls; writes <split>_likely_treated/")
     ap.add_argument("--placebo", action="store_true",
                     help="validity check: a seeded half of the clean passages get the first-read steps of random exposed "
                          "passages and are compared with the other half; writes to <output_dir>/<split>_placebo/")
@@ -42,10 +46,10 @@ def main(argv=None) -> None:
     cfg = load_config(args.config)
     if args.split:
         suffix = "" if args.outcome == "answer" else f"_{args.outcome}"
-        args.corrected = args.corrected or args.likely
+        args.corrected = args.corrected or args.likely or args.likely_treated
         args.audit_quotes = args.audit_quotes or args.corrected
         cfg["evals_path"] = f"data/evals/lambada_{args.split}{suffix}" + ("_corrected" if args.corrected else "") + ".parquet"
-        cfg["output_dir"] = (f"{cfg['output_dir']}/{args.split}{suffix}" + ("_audit" if args.audit else "") + ("_likely" if args.likely else "_corrected" if args.corrected else "_audit_quotes" if args.audit_quotes else "")
+        cfg["output_dir"] = (f"{cfg['output_dir']}/{args.split}{suffix}" + ("_audit" if args.audit else "") + ("_likely" if args.likely else "_likely_treated" if args.likely_treated else "_corrected" if args.corrected else "_audit_quotes" if args.audit_quotes else "")
                              + ("_placebo" if args.placebo else ""))
     models_cfg = load_config(cfg["models_config"])
     tf = load_config(cfg["exposure_config"])["timing_filter"]
@@ -54,6 +58,22 @@ def main(argv=None) -> None:
     df = pd.read_parquet(cfg["evals_path"], columns=["model", "step", "benchmark", "item_id", "logp", "tier", "t0"])
     items = df.drop_duplicates(["model", "benchmark", "item_id"])[["model", "benchmark", "item_id", "tier", "t0"]]
     steps_by_model = df.groupby("model")["step"].apply(lambda s: sorted(s.unique()))
+    if args.likely_treated:
+        from event_study.corrected import likely_treated
+        from exposure.date_likely import OUT as LIKELY_DATES
+        from exposure.likely_tier import tiers
+
+        t = tiers()
+        likely = set(t.loc[(t["split"] == args.split) & (t["tier"] == "likely"), "item_id"])
+        first = pd.read_parquet(LIKELY_DATES) if LIKELY_DATES.exists() else pd.DataFrame(columns=["item_id", "t0"])
+        if likely - set(first["item_id"]):
+            raise SystemExit(f"{len(likely - set(first['item_id']))} likely passages of split {args.split} not dated: "
+                             f"run exposure.date_likely --split {args.split}")
+        n0 = len(items)
+        items = likely_treated(items, likely, first)
+        moved = items["item_id"].isin(likely)
+        print(f"likely treated: {int(moved.sum())} of {len(likely)} likely passages dated and relabelled confirmed "
+              f"(the timing filter below decides which are exposed), {n0 - len(items)} undated removed")
     exposed = items[(items["tier"] == "confirmed") & items.apply(
         lambda r: passes_timing_filter(None if pd.isna(r["t0"]) else int(r["t0"]), steps_by_model[r["model"]],
                                        total, tf["min_checkpoints_before_t0"], tf["t0_min_fraction"],
@@ -91,6 +111,8 @@ def main(argv=None) -> None:
         exposed = fake
         print(f"placebo: {len(exposed)} clean passages with fake first reads, {len(clean)} controls")
         write_parquet(exposed, f"{cfg['output_dir']}/placebo_items.parquet", provenance(cfg, args.config))
+    if args.likely_treated:  # the exposed group with its moved passages' t0, for figures.paper_numbers
+        write_parquet(exposed, f"{cfg['output_dir']}/exposed_items.parquet", provenance(cfg, args.config))
     matches = match_clean(diff, exposed, clean, cfg["matching"]["clean_matches_per_item"])
 
     w, bs = cfg["window"], cfg["bootstrap"]
