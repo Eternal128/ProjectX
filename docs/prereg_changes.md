@@ -364,3 +364,13 @@ is not dated and leaves the controls); 2 pass the timing filter and join the exp
 | dev | -0.04 (-0.13 to +0.05), n = 221 | -0.06 (-0.15 to +0.03), n = 221 | -0.05 (-0.13 to +0.04), n = 223 | -0.02 (-0.12 to +0.07), not flagged |
 
 Code fixed on the development split; the main split is run with it unchanged.
+
+**Main result (2026-12-08), check (b).** Of the 43 main `likely` passages, 38 have their best-matching document
+dated and 31 pass the timing filter; the 5 undated leave the controls.
+
+| Split | Corrected groups | Check (a) | Check (b) | Pre-trend, check (b) |
+| --- | --- | --- | --- | --- |
+| main | -0.02 (-0.07 to +0.03), n = 868 | -0.02 (-0.06 to +0.03), n = 868 | **-0.01 (-0.06 to +0.03), n = 899** | -0.02 (-0.07 to +0.03), not flagged |
+
+No verdict changes. Both registered sensitivity checks of the likely tier leave the estimate within 0.01 of the
+corrected one, with intervals covering zero.
