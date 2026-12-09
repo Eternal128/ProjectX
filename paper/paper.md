@@ -16,7 +16,7 @@ means. We measure impact directly in Pythia 410M, whose training data and traini
 locate 5,214 multiple-choice questions and all 5,153 LAMBADA passages in the Pile and date every copy to
 the training step that read it, verified byte for byte inside that batch. A seeded shuffle decides when
 each passage is read, so each read is a natural experiment: chance, not choice, sets which passages are
-read and when. Overlap is large for LAMBADA (22.7%) and near zero for the multiple-choice sets (under 1%).
+read and when. Overlap is large for LAMBADA ({{A_OVL}} as searched, {{A_OVL_Q}} once curly quotes are matched) and near zero for the multiple-choice sets (under 1%).
 Impact is near zero. In an analysis fixed before we saw the data, we compare {{A_N_EV}} read passages
 with difficulty-matched unread ones, before and after each read. The first read changes the model's
 log-probability of the answer word, a measure of how strongly it predicts that word, by {{A_DID}} nats
@@ -59,10 +59,10 @@ experiment with hundreds of treated items, each with its own treatment date. Our
   copies of LAMBADA passages to the batch that contained them, and show that the same passage is read
   at very different steps in ten training runs (Section 4; Table 1; Figure 2).
 - **A pre-registered causal estimate of the effect of reading.** An event study compares each read passage with unread passages that were equally hard early in training, with a pre-trend check, a placebo and a power analysis. An item response model asks how much of the accuracy curve reading explains. Both were analysed once, on a held-out split (Sections 5 and 6; Figure 1; Table 2).
-- **Overlap without lift.** A fifth of LAMBADA is in the Pile, yet the first read changes the answer's
+- **Overlap without lift.** More than a fifth of LAMBADA is in the Pile, yet the first read changes the answer's
   log-probability by {{A_DID}} nats ({{A_DID_CI}}, n = {{A_N_EV}}) and exposure explains {{A_M}} of the
-  accuracy gain. {{SPAN_CONTRIB}} Missed exposure can shrink the estimate by at most a factor of {{A_ATT}}
-  (Sections 6 and 7; Tables 2 and 3).
+  accuracy gain. {{SPAN_CONTRIB}} Correcting the exposure labels for missed copies moves the estimate toward
+  zero, to {{A_CORR_DID}} ({{A_CORR_DID_CI}}) (Sections 6 and 7; Tables 2 and 3).
 
 <figure class="wide"><img src="figures/results.svg" alt="Main results">
 <figcaption>Reading a passage does not raise the model's confidence in its answer or its accuracy.
@@ -138,14 +138,16 @@ compared.
 ARC-Easy and PIQA.</caption>
 <thead><tr><th>Benchmark</th><th class="num">Items</th><th class="num">Acc. ours / pub.</th><th class="num">In the Pile, %</th><th class="num">Dated</th></tr></thead>
 <tbody>
-<tr><td>LAMBADA</td><td class="num">5,153</td><td class="num">51.8 / 51.6</td><td class="num">22.7 (21.6–23.9)</td><td class="num">1,107</td></tr>
+<tr><td>LAMBADA</td><td class="num">5,153</td><td class="num">51.8 / 51.6</td><td class="num">22.7 (21.6–23.9)<sup>c</sup></td><td class="num">1,107</td></tr>
 <tr><td>SciQ</td><td class="num">1,000</td><td class="num">81.5 / 81.1</td><td class="num">0.9 (0.4–2.3)</td><td class="num">4</td></tr>
 <tr><td>ARC-Easy</td><td class="num">2,376</td><td class="num">51.9 / 52.1</td><td class="num">0.5 (0.3–1.0)</td><td class="num">8</td></tr>
 <tr><td>PIQA</td><td class="num">1,838</td><td class="num">66.7 / 66.8</td><td class="num">0.8 (0.1–4.5)</td><td class="num">1</td></tr>
 <tr><td>TriviaQA</td><td class="num">500</td><td class="num">not scored</td><td class="num">0.8 (0.3–2.0)<sup>b</sup></td><td class="num">0</td></tr>
 </tbody></table>
 <p class="tnote">LAMBADA accuracy on a seeded 500-passage sample. Items too short for a 13-word window
-(most PIQA goals) are excluded from the denominators. <sup>b</sup>Question found; none with its answer.</p>
+(most PIQA goals) are excluded from the denominators. <sup>b</sup>Question found; none with its answer.
+<sup>c</sup>As searched. LAMBADA writes quotes as curly characters; matching them to the Pile's straight quotes
+finds {{A_OVL_Q_NEW}} more passages, {{A_OVL_Q}} ({{A_OVL_Q_CI}}) in all (Section 7).</p>
 
 **Finding copies.** We query the infini-gram index of the Pile (an exact-phrase search engine over the corpus; Liu et al., 2024) with 13-word windows:
 the first and last 13 words of each question and, for LAMBADA, the last 13 words ending in the answer word,
@@ -266,13 +268,18 @@ transfer.
 <tr><td>Main split (primary)</td><td class="num">{{A_DID}}</td><td class="num">{{A_DID_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
 <tr><td>Development split (replication)</td><td class="num">{{A_DEV_DID}}</td><td class="num">{{A_DEV_DID_CI}}</td><td class="num">{{A_DEV_N}}</td></tr>
 <tr><td>Controls cleaned by audit</td><td class="num">{{A_AUD_DID}}</td><td class="num">{{A_AUD_DID_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
-<tr><td>Worst-case attenuation (factor {{A_ATT}})</td><td class="num">—</td><td class="num">{{A_ATT_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
+<tr><td>Worst-case attenuation, corrected share (factor {{A_ATTQ}})<sup>‡</sup></td><td class="num">—</td><td class="num">{{A_ATTQ_CI}}</td><td class="num">{{A_N_EV}}</td></tr>
+<tr><td>Corrected groups: quote-matched copies dated and moved<sup>‡</sup></td><td class="num">{{A_CORR_DID}}</td><td class="num">{{A_CORR_DID_CI}}</td><td class="num">{{A_CORR_N}}</td></tr>
+<tr><td>Near copies dropped from the controls<sup>‡</sup></td><td class="num">{{A_LIKA_DID}}</td><td class="num">{{A_LIKA_DID_CI}}</td><td class="num">{{A_LIKA_N}}</td></tr>
+<tr><td>Near copies moved to the read side<sup>‡</sup></td><td class="num">{{A_LIKB_DID}}</td><td class="num">{{A_LIKB_DID_CI}}</td><td class="num">{{A_LIKB_N}}</td></tr>
 <tr><td>Positive control: copied 13-word window<sup>†</sup></td><td class="num">{{A_SPAN_DID}}</td><td class="num">{{A_SPAN_CI}}</td><td class="num">{{A_SPAN_N}}</td></tr>
 <tr><td>IRT 1 copy, development split</td><td class="num">{{A_DEV_E1}}</td><td class="num">{{A_DEV_E1_CI}}</td><td class="num">—</td></tr>
 <tr><td>IRT, one shared exposure effect, real dates<sup>†</sup></td><td class="num">{{A_PLI_REAL}}</td><td class="num">{{A_PLI_REAL_CI}}</td><td class="num">{{A_N_IRT}}</td></tr>
 <tr><td>IRT, one shared exposure effect, placebo dates<sup>†</sup></td><td class="num">{{A_PLI_FAKE}}</td><td class="num">{{A_PLI_FAKE_CI}}</td><td class="num">{{A_PLI_N}}</td></tr>
 </tbody></table>
-<p class="tnote">† Exploratory, added after the main results were seen (Appendix A); cannot change any verdict.</p>
+<p class="tnote">† Exploratory, added after the main results were seen (Appendix A); cannot change any verdict.
+‡ Corrections for missed exposure, method logged before each was run, after the main results (Appendix A);
+reported beside the registered estimate, cannot change any verdict.</p>
 
 **Second split.** The development split, analysed first and never pooled, gives {{A_DEV_DID}} nats
 ({{A_DEV_DID_CI}}, n = {{A_DEV_N}}) and a one-copy IRT effect of {{A_DEV_E1}} ({{A_DEV_E1_CI}}), consistent
@@ -280,8 +287,24 @@ with the main split (Table 3). **Timing strata.** Pre-trends in thirds of $t_0$ 
 early to late, none flagged.
 
 **Missed exposure.** Exact search can label a read passage clean. Searching all {{A_AUD_N}} control-pool
-passages for two further 13-word windows (first and middle) flags {{A_AUD_K}} ({{A_AUD_P}}; {{A_AUD_CI}}).
-Dropping them leaves the estimate unchanged ({{A_AUD_DID}}, {{A_AUD_DID_CI}}). If some share of the controls had in fact been read, with the same effect, the estimate would shrink by that share. At the audit's share of {{A_AUD_P}}, the correction factor is at most {{A_ATT}}, which maps the interval to {{A_ATT_CI}} nats; even twice that share gives a factor of only {{A_ATT2}}. Missed exposure cannot hide a meaningful positive effect.
+passages for two further 13-word windows (first and middle) flags {{A_AUD_K}} ({{A_AUD_P}}; {{A_AUD_CI}}),
+and dropping them leaves the estimate unchanged ({{A_AUD_DID}}, {{A_AUD_DID_CI}}). The audit itself missed
+more. LAMBADA writes quotes and apostrophes as curly characters and the Pile's copies of the same books mostly
+write them straight, so a window holding a curly quote was almost never found. Matching the quote marks
+raises LAMBADA's overlap from {{A_OVL}} to {{A_OVL_Q}} ({{A_OVL_Q_CI}}) and the audit's share of the control
+pool to {{A_AUDQ_P}} ({{A_AUDQ_K}} passages; {{A_AUDQ_CI}}). If that share of the controls had been read, with
+the same effect, the estimate would shrink by at most a factor of {{A_ATTQ}}, which maps the interval to
+{{A_ATTQ_CI}} nats. We then measured the correction rather than bound it: newly found passages that could
+be dated join the read group, and every passage a corrected window finds leaves the controls. The estimate
+moves toward zero, to {{A_CORR_DID}} ({{A_CORR_DID_CI}}, n = {{A_CORR_N}}; pre-trend {{A_CORR_PRE}}).
+
+**Near copies.** A passage with no exact match can still be a near copy. A semantic tier, fixed before any
+similarity was seen (8-word windows, sentence-embedding cosine similarity, likely at 0.85 or above, clean
+below 0.50), marks {{A_LIK_K}} of the {{A_LIK_N}} remaining controls likely and {{A_AMB_K}} ambiguous.
+Dropping both gives {{A_LIKA_DID}} ({{A_LIKA_DID_CI}}); moving the likely passages to the read side, at the
+step their best-matching document was first read, gives {{A_LIKB_DID}} ({{A_LIKB_DID_CI}}, n = {{A_LIKB_N}};
+pre-trend {{A_LIKB_PRE}}). Copies that no window finds, such as paraphrases, still bias every estimate toward
+zero, but every measured correction leaves an interval that covers zero.
 
 **IRT specification check.** The small negative one-copy estimate in the frozen model is secondary to
 the event study and not robust: the development split gives {{A_DEV_E1}} ({{A_DEV_E1_CI}}), and the simplest exposure model, with one shared exposure effect, gives {{A_PLI_REAL}} ({{A_PLI_REAL_CI}}) on the real read
@@ -298,10 +321,10 @@ is the window mean.
 **Overlap, construction and lift.** The three quantities separate cleanly here (Table 1, Figure 1). By
 *construction*, SciQ and PIQA were written by crowdworkers and ARC from exam collections, and under 1% of
 their items (and of a TriviaQA sample) occur in the Pile: for them, near-zero overlap is guarantee enough. By *overlap*, LAMBADA looks
-compromised: 22.7% of its passages, drawn from books, are in the training data. By *lift*, it is not:
+compromised: {{A_OVL}} of its passages, drawn from books, are in the training data ({{A_OVL_Q}} once quote marks are matched). By *lift*, it is not:
 each read passage, compared with itself before its read and with matched passages, shows no jump, and
 removing exposure from the fitted model leaves the accuracy curve intact. An overlap audit would flag
-LAMBADA's curve as inflated by up to a fifth; the causal estimate says its progress is generalisation.
+LAMBADA's curve as inflated by over a quarter; the causal estimate says its progress is generalisation.
 For reading a progress curve, the question is not whether the test was seen but whether seeing it moved
 the score, and with a public data order that can be measured, not assumed.
 
@@ -335,7 +358,7 @@ Overlap is not inflation. Because Pythia's training order is public and set by a
 at which it reads each test passage is a random treatment date, and one training run becomes a natural
 experiment. A pre-registered analysis of {{A_N_EV}} read LAMBADA passages finds that one or two reads do not
 raise Pythia 410M's score: average gains above {{A_TOST_UP}} nats are excluded and exposure explains {{A_M}}
-of measured progress, although a fifth of the benchmark is in its training data. Contamination audits
+of measured progress, although more than a fifth of the benchmark is in its training data. Contamination audits
 should report lift, not only overlap; the dating pipeline, the pre-registration and every number here are
 rebuilt from the repository by one command each.
 
@@ -435,7 +458,13 @@ minimum detectable effect, and the rule that H5 is tested only if H2 holds. Two 
 (`src/irt/placebo.py`; one shared exposure effect; NUTS with 2 chains, each 500 warm-up and 500 kept draws) on never-read passages
 with fake read dates and, with identical settings, on the real dates; (6) the positive control, the frozen
 event study rerun unchanged on the mean per-token log-probability of each passage's copied 13-word window
-(`evals.score_cpu --span`, `event_study.run --outcome span`), reported whatever it showed.
+(`evals.score_cpu --span`, `event_study.run --outcome span`), reported whatever it showed. Three corrections for missed exposure followed, each with its method logged before it was run and each
+reported beside the registered estimate: (7) curly quotes, found on the development split while building the
+semantic tier, re-counted with straight quotes (`exposure.quote_recheck`), the newly found passages dated and
+scored with the frozen pipeline and moved to the read group (`event_study.run --corrected`); (8) the
+pre-registered semantic tier (`exposure.likely_tier`) and its sensitivity check dropping likely and ambiguous
+passages from the controls (`--likely`); (9) the check moving likely passages to the read side at their
+best-matching document's first read (`exposure.date_likely`, `--likely-treated`).
 
 ## Checks on Simulated Data {.unnumbered}
 

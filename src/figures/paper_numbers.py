@@ -364,7 +364,7 @@ def framing(ev: dict, ir: dict, h1: dict, split: str) -> dict:
         "read the test questions and remembered them. We separate the two in Pythia 410M, whose training data and exact "
         "training order are public. We search the Pile for 5,214 multiple-choice questions and all 5,153 LAMBADA passages "
         "and date every copy to the optimizer step that read it, verified byte for byte in that batch. Under 1% of the "
-        "questions are in the Pile, but 22.7% of LAMBADA passages are, and a seeded shuffle sets when each is read, making "
+        "questions are in the Pile, but 22.7% of LAMBADA passages are (28.2% once curly quotes are matched), and a seeded shuffle sets when each is read, making "
         f"each read a natural experiment. In a pre-registered event study of {n} read passages against matched unread ones, "
         f"the first read changes the log-probability of the answer word by {f2(m)} nats (95% CI {f2(lo)} to {f2(hi)}), with "
         "no pre-trend" + (f" and a placebo of {f2(pl[0])} nats" if pl else "")
@@ -448,7 +448,7 @@ def framing(ev: dict, ir: dict, h1: dict, split: str) -> dict:
                 "statistic is the mean over the window, fixed before the main split was scored, and that is what we report.")
     disc.append(
         "**What it means for evaluation.** Contamination reports usually count overlap between a benchmark and the training "
-        "data. Our results show that overlap is not the same as effect: a fifth of LAMBADA is in the Pile, yet that fifth's "
+        "data. Our results show that overlap is not the same as effect: more than a fifth of LAMBADA is in the Pile, yet that share's "
         "measured progress is generalisation. A benchmark absent from the data, like the four multiple-choice sets here, is "
         "clean by construction, which is the stronger guarantee. The method, dating each read in a public training order and "
         "comparing before and after, applies to any open model with a recorded data order, and it measures the quantity that "
@@ -467,7 +467,7 @@ def framing(ev: dict, ir: dict, h1: dict, split: str) -> dict:
         "random treatment date, and one training run becomes a natural experiment with hundreds of treated passages. We used "
         "it to ask what reading a test item does to the score on it. For Pythia 410M on LAMBADA, the pre-registered answer is "
         f"that a single read does not raise it: the event study rules out average gains above {up:.2f} nats, and the item "
-        "response model finds no gain at any copy count. A fifth of the benchmark is in the training data, and its progress "
+        "response model finds no gain at any copy count. More than a fifth of the benchmark is in the training data, and its progress "
         "is still generalisation. "
         + ("The one hypothesis that passes its rule, H4, does so with the sign opposite to memorisation"
            + (" and fails a placebo" if pl_bias else "") + ". " if h4 else "")
@@ -475,6 +475,46 @@ def framing(ev: dict, ir: dict, h1: dict, split: str) -> dict:
         "runs that read each passage at different times agree. The dating pipeline, the pre-registration and every number in "
         "this paper are rebuilt from the repository by one command each.")
     return out
+
+
+def correction_atoms(split: str, ev: dict, au: dict) -> dict:
+    """Corrections logged after the main results (docs/prereg_changes.md, 2026-12-04 to 2026-12-08): overlap and the
+    audit with curly quotes straightened, the corrected groups, and the likely tier's sensitivity checks (a) and (b)."""
+    a = {}
+    exp = REPO_ROOT / "data" / "exposure"
+    cov, qr = exp / "lambada_coverage_all.parquet", exp / "quote_recheck.parquet"
+    if not (cov.exists() and qr.exists()):
+        return a
+    from exposure.quote_recheck import found_by_corrected_windows, newly_found
+
+    c = pd.read_parquet(cov)
+    n, k = len(c), int((c["count"] > 0).sum())
+    kq = k + len(newly_found())
+    lo, hi = wilson(kq, n)
+    a.update(OVL=f"{k / n:.1%}", OVL_Q=f"{kq / n:.1%}", OVL_Q_CI=f"{lo:.1%} to {hi:.1%}", OVL_Q_NEW=f"{kq - k:,}")
+    if au:
+        pool = set(pd.read_parquet(exp / "clean_audit.parquet")["item_id"])
+        kk = len(found_by_corrected_windows() & pool)
+        lo, hi = wilson(kk, len(pool))
+        a.update(AUDQ_K=f"{kk:,}", AUDQ_P=f"{kk / len(pool):.1%}", AUDQ_CI=f"{lo:.1%} to {hi:.1%}")
+        if ev:
+            c1 = 1 / (1 - kk / len(pool))
+            a.update(ATTQ=f"{c1:.2f}", ATTQ_CI=f"{f2(ev['did'][1] * c1)} to {f2(ev['did'][2] * c1)}")
+    out = REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"]
+    for tag, variant in (("CORR", "_corrected"), ("LIKA", "_likely"), ("LIKB", "_likely_treated")):
+        v = post_effect(split, variant)
+        if not v:
+            continue
+        a.update({f"{tag}_DID": f2(v[0]), f"{tag}_DID_CI": f"{f2(v[1])} to {f2(v[2])}", f"{tag}_N": f"{v[3]:,}"})
+        pre = pd.read_parquet(out / f"{split}{variant}" / "pretrend.parquet").set_index("stratum").loc["all"]
+        a[f"{tag}_PRE"] = f"{f2(pre['pretrend'])}, {f2(pre['pretrend_ci_low'])} to {f2(pre['pretrend_ci_high'])}"
+    lt = exp / "lambada_likely.parquet"
+    if lt.exists():
+        t = pd.read_parquet(lt)
+        t = t[t["split"] == split]
+        a.update(LIK_N=f"{len(t):,}", LIK_K=f"{int((t['tier'] == 'likely').sum()):,}",
+                 AMB_K=f"{int((t['tier'] == 'ambiguous').sum()):,}")
+    return a
 
 
 def atoms(ev: dict, ir: dict, h1: dict, au: dict, te: dict, split: str) -> dict:
@@ -526,6 +566,7 @@ def atoms(ev: dict, ir: dict, h1: dict, au: dict, te: dict, split: str) -> dict:
             c = 1 / (1 - e[0] / au["n"])
             a.update(ATT=f"{c:.2f}", ATT_CI=f"{f2(ev['did'][1] * c)} to {f2(ev['did'][2] * c)}",
                      ATT2=f"{1 / (1 - 2 * e[0] / au['n']):.2f}")
+    a.update(correction_atoms(split, ev, au))
     if ev:
         m = pd.read_parquet(REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"] / split / "matches.parquet")
         df = pd.read_parquet(REPO_ROOT / f"data/evals/lambada_{split}.parquet", columns=["item_id", "t0", "step"])
