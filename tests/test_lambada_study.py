@@ -176,3 +176,10 @@ def test_likely_treated_moves_dated_likely_drops_undated_keeps_the_rest():
     assert out.loc["a", "t0"] == 5000 and out.loc["d", "tier"] == "clean" and pd.isna(out.loc["d", "t0"])
     # z is dated but not likely in this split: it is not added
     assert "z" not in out.index
+
+
+def test_model_suffix_keeps_registered_410m_file_names():
+    from event_study.assemble import model_suffix
+
+    assert model_suffix("pythia-410m") == ""
+    assert model_suffix("pythia-1.4b") == "_pythia-1.4b"

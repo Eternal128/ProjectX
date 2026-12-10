@@ -30,6 +30,12 @@ def running_copies(dates: pd.DataFrame, items: pd.Series, steps: list[int]) -> p
     return pd.DataFrame(rows, columns=["item_id", "step", "n"])
 
 
+def model_suffix(model: str) -> str:
+    """File-name suffix of a model's study files: none for the registered 410M, "_<model>" for any other
+    (docs/prereg_changes.md, 2026-12-10)."""
+    return "" if model == "pythia-410m" else f"_{model}"
+
+
 def assemble(split: str, model: str = "pythia-410m", outcome: str = "answer") -> pd.DataFrame:
     """``outcome`` "answer" keeps logp, the answer word's log-probability; "span" and "seq" put the mean
     per-token log-probability of the copied 13-word window or of the whole passage in its place
@@ -57,7 +63,8 @@ def main(argv=None) -> None:
     ap.add_argument("--outcome", choices=["answer", "span", "seq"], default="answer")
     args = ap.parse_args(argv)
     df = assemble(args.split, args.model, args.outcome)
-    out = f"data/evals/lambada_{args.split}" + ("" if args.outcome == "answer" else f"_{args.outcome}") + ".parquet"
+    out = (f"data/evals/lambada_{args.split}" + ("" if args.outcome == "answer" else f"_{args.outcome}")
+           + model_suffix(args.model) + ".parquet")
     write_parquet(df, out, provenance({"split": args.split, "model": args.model}))
     steps = df.groupby("item_id")["step"].nunique()
     print(f"wrote {out}: {df['item_id'].nunique()} items, {df['step'].nunique()} checkpoints "

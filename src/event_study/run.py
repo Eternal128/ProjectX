@@ -39,13 +39,18 @@ def main(argv=None) -> None:
                     help="sensitivity check (b) (docs/prereg_changes.md, 2026-12-08): as --corrected, and likely passages whose "
                          "best-matching document is dated (exposure.date_likely) join the exposed group; undated ones leave "
                          "the controls; writes <split>_likely_treated/")
+    ap.add_argument("--model", default="pythia-410m",
+                    help="whose study files to read (event_study.assemble --model); any model but the registered 410M "
+                         "is the exploratory extension of docs/prereg_changes.md, 2026-12-10, and writes <split>_<model>...")
     ap.add_argument("--placebo", action="store_true",
                     help="validity check: a seeded half of the clean passages get the first-read steps of random exposed "
                          "passages and are compared with the other half; writes to <output_dir>/<split>_placebo/")
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
     if args.split:
-        suffix = "" if args.outcome == "answer" else f"_{args.outcome}"
+        from event_study.assemble import model_suffix
+
+        suffix = ("" if args.outcome == "answer" else f"_{args.outcome}") + model_suffix(args.model)
         args.corrected = args.corrected or args.likely or args.likely_treated
         args.audit_quotes = args.audit_quotes or args.corrected
         cfg["evals_path"] = f"data/evals/lambada_{args.split}{suffix}" + ("_corrected" if args.corrected else "") + ".parquet"

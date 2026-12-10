@@ -374,3 +374,18 @@ dated and 31 pass the timing filter; the 5 undated leave the controls.
 
 No verdict changes. Both registered sensitivity checks of the likely tier leave the estimate within 0.01 of the
 corrected one, with intervals covering zero.
+
+## 2026-12-10: second model size, Pythia 1.4B (exploratory extension, fixed before any 1.4B score exists)
+
+**Why.** AGENTS.md lists 410M, 1.4B and 2.8B; the study so far is 410M only, and the paper names larger models as
+the open question. Hand validation, the other open step, waits on two people. Every standard Pythia model reads
+the same data in the same order, so each passage's first read (`t0`), copy counts, split, tiers and matching rule
+carry over unchanged; only scores are new.
+
+**What, all fixed now.** `EleutherAI/pythia-1.4b` (standard data) is scored with the frozen CPU scorer
+(`evals.score_cpu --model EleutherAI/pythia-1.4b`) on the same items and the same 30 checkpoints. The frozen event
+study is rerun unchanged for that model: as registered, with the placebo, and with the corrected groups once the
+162 newly found passages are scored too. Matching uses the 1.4B model's own early-training difficulty, by the
+registered rule. Development split first; the main split with the same code after. Reported beside the 410M
+estimates as an exploratory extension, added after the main results were seen; it cannot change any H1-H5
+verdict, which stay those of the registered 410M analysis. 2.8B and the deduplicated models are not started.

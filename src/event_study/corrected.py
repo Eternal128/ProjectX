@@ -92,7 +92,9 @@ def likely_treated(items: pd.DataFrame, likely: set[str], first: pd.DataFrame) -
 
 
 def assemble(split: str, model: str = "pythia-410m") -> pd.DataFrame:
-    study = pd.read_parquet(REPO_ROOT / "data" / "evals" / f"lambada_{split}.parquet")
+    from event_study.assemble import model_suffix
+
+    study = pd.read_parquet(REPO_ROOT / "data" / "evals" / f"lambada_{split}{model_suffix(model)}.parquet")
     first = pd.read_parquet(EXP / "lambada_quotes_first_exposure.parquet")
     which = pd.read_parquet(EXP / "lambada_quotes_split.parquet")
     files = sorted((REPO_ROOT / "data" / "evals" / "pilot" / model / "lambada_quotes").glob("step*.parquet"))
@@ -109,13 +111,16 @@ def main(argv=None) -> None:
     ap.add_argument("--draw", action="store_true")
     ap.add_argument("--assemble", action="store_true")
     ap.add_argument("--split", choices=["dev", "main"])
+    ap.add_argument("--model", default="pythia-410m", help="model whose scores to join (2026-12-10: pythia-1.4b)")
     args = ap.parse_args(argv)
     cfg = load_config("configs/event_study.yaml")
     if args.draw:
         draw(cfg)
     if args.assemble:
-        df = assemble(args.split)
-        out = f"data/evals/lambada_{args.split}_corrected.parquet"
+        from event_study.assemble import model_suffix
+
+        df = assemble(args.split, args.model)
+        out = f"data/evals/lambada_{args.split}{model_suffix(args.model)}_corrected.parquet"
         write_parquet(df, out, provenance({"split": args.split, "correction": "2026-12-06"}))
         items = df.drop_duplicates("item_id")
         print(f"wrote {out}: {len(items)} passages, {items['tier'].value_counts().to_dict()}")
