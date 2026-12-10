@@ -389,3 +389,17 @@ study is rerun unchanged for that model: as registered, with the placebo, and wi
 registered rule. Development split first; the main split with the same code after. Reported beside the 410M
 estimates as an exploratory extension, added after the main results were seen; it cannot change any H1-H5
 verdict, which stay those of the registered 410M analysis. 2.8B and the deduplicated models are not started.
+
+**Development split result (2026-12-10).** Scored on all 30 checkpoints (final accuracy 0.621, against 0.543 for 410M
+on the same passages); frozen event study, no code or threshold changed except the `--model` file naming.
+`figures.paper_numbers.post_effect` gained a `model` argument to read these files; the 410M dev numbers it returns
+are unchanged.
+
+| Model | Registered, mean of k = 0..8 | Pre-trend | Placebo |
+| --- | --- | --- | --- |
+| 410M | -0.03 (-0.13 to +0.07), n = 173 | not flagged | +0.01 (-0.09 to +0.11), n = 160 |
+| 1.4B | +0.05 (-0.03 to +0.14), n = 173 | +0.01 (-0.07 to +0.09), not flagged | +0.04 (-0.03 to +0.12), n = 160 |
+
+On dev, the 1.4B estimate is no larger than its own placebo, and both intervals cover zero. The code is now fixed
+for the main split: the 162 quote passages and the 2,166 main-split passages are being scored with the same command,
+and the main split is read only after both finish.

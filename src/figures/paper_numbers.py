@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 from common.config import REPO_ROOT, load_config
+from event_study.assemble import model_suffix
 from event_study.did import item_effects
 
 # LAMBADA's real composition (data/exposure, Section 3): dated exposed passages and clean passages
@@ -142,14 +143,16 @@ def h1_numbers(split: str) -> dict:
     return {"at": res, "supported": any(d >= 2 for _, _, d in res.values())}
 
 
-def post_effect(split: str, variant: str) -> tuple | None:
-    """Mean post-read effect (k = 0..post) for an event-study variant directory: '', '_audit', '_audit_quotes', '_corrected', '_likely', '_likely_treated' or '_placebo'."""
+def post_effect(split: str, variant: str, model: str = "pythia-410m") -> tuple | None:
+    """Mean post-read effect (k = 0..post) for an event-study variant directory: '', '_audit', '_audit_quotes', '_corrected', '_likely', '_likely_treated' or '_placebo'.
+    A model other than the registered 410M reads its own files, named as event_study.run --model writes them."""
     cfg = load_config("configs/event_study.yaml")
-    out = REPO_ROOT / cfg["output_dir"] / f"{split}{variant}"
+    ms = model_suffix(model)
+    out = REPO_ROOT / cfg["output_dir"] / f"{split}{ms}{variant}"
     if not (out / "matches.parquet").exists():
         return None
     w = cfg["window"]
-    study = f"lambada_{split}_corrected" if variant in ("_corrected", "_likely", "_likely_treated") else f"lambada_{split}"  # event_study.corrected
+    study = f"lambada_{split}{ms}" + ("_corrected" if variant in ("_corrected", "_likely", "_likely_treated") else "")  # event_study.corrected
     df = pd.read_parquet(REPO_ROOT / f"data/evals/{study}.parquet",
                          columns=["model", "step", "benchmark", "item_id", "logp", "tier", "t0"])
     matches = pd.read_parquet(out / "matches.parquet")
