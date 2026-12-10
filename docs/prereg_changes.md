@@ -403,3 +403,14 @@ are unchanged.
 On dev, the 1.4B estimate is no larger than its own placebo, and both intervals cover zero. The code is now fixed
 for the main split: the 162 quote passages and the 2,166 main-split passages are being scored with the same command,
 and the main split is read only after both finish.
+
+**Development split, corrected groups (2026-12-10).** The 162 quote passages are scored for 1.4B
+(`event_study.corrected --assemble --split dev --model pythia-1.4b`, then `event_study.run` with each flag):
+
+| Group | 410M | 1.4B | 1.4B pre-trend |
+| --- | --- | --- | --- |
+| Corrected | -0.04 (-0.13 to +0.05), n = 221 | +0.04 (-0.03 to +0.12), n = 221 | -0.01 (-0.08 to +0.07), not flagged |
+| Check (a), near copies dropped | -0.06 (-0.15 to +0.03), n = 221 | +0.04 (-0.04 to +0.12), n = 221 | -0.01 (-0.08 to +0.07), not flagged |
+| Check (b), near copies moved | -0.05 (-0.13 to +0.04), n = 223 | +0.04 (-0.03 to +0.12), n = 223 | -0.01 (-0.08 to +0.07), not flagged |
+
+The corrected groups move the 1.4B dev estimate by at most 0.01; every interval covers zero.
