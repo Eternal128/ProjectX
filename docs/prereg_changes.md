@@ -414,3 +414,23 @@ and the main split is read only after both finish.
 | Check (b), near copies moved | -0.05 (-0.13 to +0.04), n = 223 | +0.04 (-0.03 to +0.12), n = 223 | -0.01 (-0.08 to +0.07), not flagged |
 
 The corrected groups move the 1.4B dev estimate by at most 0.01; every interval covers zero.
+
+**Main split result (2026-12-12).** Scored on all 30 checkpoints (final accuracy 0.599, against 0.490 for 410M on
+the same passages). Run with the code fixed on dev on 2026-12-10, with nothing changed; this is the first look at
+any 1.4B main-split number. Mean of k = 0..8, 95% item-bootstrap intervals:
+
+| Group | 410M | 1.4B | 1.4B pre-trend (all) |
+| --- | --- | --- | --- |
+| Registered | -0.04 (-0.09 to +0.01), n = 704 | +0.03 (-0.01 to +0.08), n = 704 | +0.03 (-0.03 to +0.08), not flagged |
+| Placebo | +0.04 (-0.02 to +0.10), n = 640 | +0.04 (-0.01 to +0.08), n = 640 | -0.00 (-0.05 to +0.05), not flagged |
+| Corrected | -0.02 (-0.07 to +0.03), n = 868 | +0.04 (-0.00 to +0.08), n = 868 | +0.02 (-0.03 to +0.06), not flagged |
+| Check (a), near copies dropped | -0.02 (-0.06 to +0.03), n = 868 | +0.04 (+0.00 to +0.09), n = 868 | +0.02 (-0.03 to +0.06), not flagged |
+| Check (b), near copies moved | -0.01 (-0.06 to +0.03), n = 899 | +0.03 (-0.01 to +0.07), n = 899 | +0.01 (-0.03 to +0.06), not flagged |
+
+Reading, written before any further analysis. For 1.4B the registered estimate (+0.03) is the same size as its own
+placebo (+0.04), in which clean passages get fake first reads. One of the five rows (check (a), +0.043, interval
++0.003 to +0.085) just excludes zero; it is one of five overlapping groups with no multiplicity correction, and it
+does not exceed the placebo, so it is not read as an exposure effect. In the registered 1.4B run the earliest-`t0`
+third has a flagged pre-trend (+0.11, +0.00 to +0.21), so that stratum is not read causally; the pooled pre-trend
+is not flagged. The second model size therefore shows no exposure jump beyond what fake first reads produce, as
+for 410M. Exploratory; no H1-H5 verdict changes.
