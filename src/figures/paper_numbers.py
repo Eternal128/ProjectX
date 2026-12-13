@@ -520,6 +520,29 @@ def correction_atoms(split: str, ev: dict, au: dict) -> dict:
     return a
 
 
+def model_atoms(split: str, model: str = "pythia-1.4b", tag: str = "B14") -> dict:
+    """The second model size (docs/prereg_changes.md, 2026-12-10 and 2026-12-12): the frozen event study rerun
+    unchanged on another standard Pythia model with the same passages, read dates and checkpoints. Exploratory."""
+    a = {}
+    out = REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"]
+    for name, variant in (("", ""), ("_PLAC", "_placebo"), ("_CORR", "_corrected")):
+        v = post_effect(split, variant, model)
+        if not v:
+            continue
+        a.update({f"{tag}{name}_DID": f2(v[0]), f"{tag}{name}_DID_CI": f"{f2(v[1])} to {f2(v[2])}",
+                  f"{tag}{name}_N": f"{v[3]:,}"})
+        pre = pd.read_parquet(out / f"{split}_{model}{variant}" / "pretrend.parquet").set_index("stratum")
+        a[f"{tag}{name}_PRE"] = (f"{f2(pre.loc['all', 'pretrend'])}, {f2(pre.loc['all', 'pretrend_ci_low'])} to "
+                                 f"{f2(pre.loc['all', 'pretrend_ci_high'])}")
+        if not variant:
+            a[f"{tag}_PRE_FLAGGED"] = str(int(pre.loc[pre.index != "all", "pretrend_flag"].sum()))
+    last = sorted((REPO_ROOT / "data" / "evals" / "pilot" / model / f"lambada_{split}").glob("step*.parquet"),
+                  key=lambda f: int(f.stem[4:]))
+    if last:
+        a[f"{tag}_ACC"] = f"{pd.read_parquet(last[-1])['y'].mean():.1%}"
+    return a
+
+
 def atoms(ev: dict, ir: dict, h1: dict, au: dict, te: dict, split: str) -> dict:
     """Single numbers for hand-written prose: {{A_<NAME>}} slots, each formatted once, here.
 
@@ -570,6 +593,7 @@ def atoms(ev: dict, ir: dict, h1: dict, au: dict, te: dict, split: str) -> dict:
             a.update(ATT=f"{c:.2f}", ATT_CI=f"{f2(ev['did'][1] * c)} to {f2(ev['did'][2] * c)}",
                      ATT2=f"{1 / (1 - 2 * e[0] / au['n']):.2f}")
     a.update(correction_atoms(split, ev, au))
+    a.update(model_atoms(split))
     if ev:
         m = pd.read_parquet(REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"] / split / "matches.parquet")
         df = pd.read_parquet(REPO_ROOT / f"data/evals/lambada_{split}.parquet", columns=["item_id", "t0", "step"])
