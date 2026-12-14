@@ -448,3 +448,10 @@ groups; development split first, the main split read only after the dev numbers 
 because float32 weights take about 11 GB of the machine's 15 GB. If it does not fit, the extension stops and is
 reported as not run; no lower precision is substituted, since the other sizes were scored in float32. Reported
 beside 410M and 1.4B as exploratory; it cannot change any H1-H5 verdict. The deduplicated models are not started.
+
+**Memory check result (2026-12-14): not run.** Pythia 2.8B in float32 scored 20 development passages at step
+143,000 with peak memory about 15.2 GB of 16 GB; on 100 passages the kernel killed it for lack of memory (exit
+137, about 15.1 GB used when killed). The scorer already runs one passage at a time, so no setting lowers the
+peak further, and the rule above forbids lower precision. The 2.8B extension is therefore stopped and reported
+as not run. Scratch scores were deleted unread. Even had it fitted, 20 passages took 43 s, about 50 CPU hours for
+both splits. A machine with at least 24 GB of memory, or a GPU, would allow it with the same protocol.
