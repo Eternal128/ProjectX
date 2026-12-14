@@ -434,3 +434,17 @@ does not exceed the placebo, so it is not read as an exposure effect. In the reg
 third has a flagged pre-trend (+0.11, +0.00 to +0.21), so that stratum is not read causally; the pooled pre-trend
 is not flagged. The second model size therefore shows no exposure jump beyond what fake first reads produce, as
 for 410M. Exploratory; no H1-H5 verdict changes.
+
+## 2026-12-14: third model size, Pythia 2.8B (exploratory extension, fixed before any 2.8B score exists)
+
+**Why.** AGENTS.md lists 410M, 1.4B and 2.8B; 410M (registered) and 1.4B (exploratory, 2026-12-10 to 12-12) are
+done. Hand validation still waits on two people.
+
+**What, all fixed now.** Exactly the 1.4B protocol, with nothing changed: `EleutherAI/pythia-2.8b` (standard data)
+scored with the frozen CPU scorer in float32 on the same passages and the same 30 checkpoints; the frozen event
+study (`event_study.run --model pythia-2.8b`) as registered, with the placebo and with the corrected and near-copy
+groups; development split first, the main split read only after the dev numbers are logged. A memory check on
+20 development passages at the final checkpoint (scratch tag, deleted afterwards, not analysed) comes first,
+because float32 weights take about 11 GB of the machine's 15 GB. If it does not fit, the extension stops and is
+reported as not run; no lower precision is substituted, since the other sizes were scored in float32. Reported
+beside 410M and 1.4B as exploratory; it cannot change any H1-H5 verdict. The deduplicated models are not started.
