@@ -30,6 +30,20 @@ def running_copies(dates: pd.DataFrame, items: pd.Series, steps: list[int]) -> p
     return pd.DataFrame(rows, columns=["item_id", "step", "n"])
 
 
+def dedup_tiers(meta: pd.DataFrame, first: pd.DataFrame) -> pd.DataFrame:
+    """Study tiers for a deduplicated model: clean stays clean; a confirmed passage takes its deduplicated first
+    read (first: exposure.date_dedup output, item_id as a bare number); one with no verified deduplicated date is
+    set aside as "ambiguous" (a schema tier), on neither side of the event study."""
+    f = first[first["t0"].notna()].copy()
+    f["item_id"] = "lambada-" + f["item_id"].astype(str)
+    out = meta.drop(columns=["t0"]).merge(f[["item_id", "t0"]], on="item_id", how="left")
+    out["t0"] = out["t0"].round().astype("Int64")
+    conf = out["tier"] == "confirmed"
+    out.loc[conf & out["t0"].isna(), "tier"] = "ambiguous"
+    out.loc[~conf, "t0"] = pd.NA
+    return out
+
+
 def model_suffix(model: str) -> str:
     """File-name suffix of a model's study files: none for the registered 410M, "_<model>" for any other
     (docs/prereg_changes.md, 2026-12-10)."""
@@ -49,8 +63,13 @@ def assemble(split: str, model: str = "pythia-410m", outcome: str = "answer") ->
         df["logp"] = df[f"{outcome}_logp"]
     meta = pd.read_parquet(REPO_ROOT / "data" / "exposure" / "lambada_split.parquet")
     meta = meta[meta["split"] == split]
+    dates_file = "lambada_all_dates.parquet"
+    if "deduped" in model:  # docs/prereg_changes.md, 2026-12-15: first reads and copies from the deduplicated run
+        first = pd.read_parquet(REPO_ROOT / "data" / "exposure" / "lambada_dedup_first_exposure.parquet")
+        meta = dedup_tiers(meta, first)
+        dates_file = "lambada_dedup_dates.parquet"
     df = df.merge(meta[["item_id", "tier", "t0"]], on="item_id", how="inner")
-    dates = pd.read_parquet(REPO_ROOT / "data" / "exposure" / "lambada_all_dates.parquet", columns=["item_id", "step", "verified"])
+    dates = pd.read_parquet(REPO_ROOT / "data" / "exposure" / dates_file, columns=["item_id", "step", "verified"])
     n = running_copies(dates, meta["item_id"], sorted(df["step"].unique().tolist()))
     df = df.merge(n, on=["item_id", "step"], how="left")
     return df[EVAL_COLUMNS].sort_values(["item_id", "step"]).reset_index(drop=True)

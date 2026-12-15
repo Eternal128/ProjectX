@@ -183,3 +183,15 @@ def test_model_suffix_keeps_registered_410m_file_names():
 
     assert model_suffix("pythia-410m") == ""
     assert model_suffix("pythia-1.4b") == "_pythia-1.4b"
+
+
+def test_dedup_tiers_take_deduplicated_dates_and_set_aside_undated():
+    from event_study.assemble import dedup_tiers
+
+    meta = pd.DataFrame({"item_id": ["lambada-1", "lambada-2", "lambada-3"], "tier": ["confirmed", "confirmed", "clean"],
+                         "t0": pd.array([5000, 7000, pd.NA], dtype="Int64"), "n": [1, 1, 0], "split": ["dev"] * 3})
+    first = pd.DataFrame({"item_id": ["1", "2"], "t0": [12000.0, np.nan], "passes_timing": [True, False]})
+    out = dedup_tiers(meta, first).set_index("item_id")
+    assert out.loc["lambada-1", "tier"] == "confirmed" and out.loc["lambada-1", "t0"] == 12000
+    assert out.loc["lambada-2", "tier"] == "ambiguous" and pd.isna(out.loc["lambada-2", "t0"])
+    assert out.loc["lambada-3", "tier"] == "clean" and pd.isna(out.loc["lambada-3", "t0"])

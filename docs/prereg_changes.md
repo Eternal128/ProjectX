@@ -455,3 +455,22 @@ beside 410M and 1.4B as exploratory; it cannot change any H1-H5 verdict. The ded
 peak further, and the rule above forbids lower precision. The 2.8B extension is therefore stopped and reported
 as not run. Scratch scores were deleted unread. Even had it fitted, 20 passages took 43 s, about 50 CPU hours for
 both splits. A machine with at least 24 GB of memory, or a GPU, would allow it with the same protocol.
+
+## 2026-12-15: deduplicated run, Pythia 410M-deduped (pre-registered secondary check, fixed before any score)
+
+**Why.** AGENTS.md keeps the deduplicated run as the secondary check of dose; its dating was done on 2026-12-03
+(`exposure.date_dedup`). 410M-deduped fits in memory and costs about 3.5 CPU hours.
+
+**What, all fixed now.** `EleutherAI/pythia-410m-deduped` scored with the frozen CPU scorer on the same passages
+and the same 30 checkpoints (`evals.score_cpu --model EleutherAI/pythia-410m-deduped`). `event_study.assemble
+--model pythia-410m-deduped` takes each passage's first read and copy count from the deduplicated dating
+(`lambada_dedup_first_exposure.parquet`, `lambada_dedup_dates.parquet`) instead of the standard one. Tiers:
+clean passages stay clean; a confirmed passage with a verified deduplicated date stays confirmed with that date;
+a confirmed passage with no verified deduplicated date (dev 18 of 221, main 58 of 886) is set aside, on neither
+side. The registered timing filter is applied to the deduplicated dates (dev 164, main 669 pass before matching).
+The frozen event study then runs unchanged, as registered and with the placebo; matching uses the deduplicated
+model's own early difficulty by the registered rule. The corrected and near-copy groups are not run: their extra
+passages are dated only in the standard run. Development split first; main read only after the dev numbers are
+logged. Reported as AGENTS.md's secondary check beside the standard run; because deduplication changed the whole
+data distribution it does not change any H1-H5 verdict, and the standard run's copy count stays the main dose
+measure.
