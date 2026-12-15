@@ -486,3 +486,16 @@ Frozen event study, nothing changed:
 
 Both intervals cover zero and no timing stratum is flagged. The code is now fixed for the main split, which is
 read only after its scoring finishes.
+
+**Main split result (2026-12-15).** Scored on all 30 checkpoints with the code fixed on dev (final accuracy 0.500,
+against 0.490 for standard 410M on the same passages; 3.6 CPU hours with dev). Frozen event study, nothing changed:
+
+| Run | Registered, mean of k = 0..8 | Pre-trend | Placebo |
+| --- | --- | --- | --- |
+| 410M standard | -0.04 (-0.09 to +0.01), n = 704 | not flagged | +0.04 (-0.02 to +0.10), n = 640 |
+| 410M deduplicated | -0.03 (-0.08 to +0.02), n = 669 | -0.03 (-0.07 to +0.02), not flagged | +0.05 (-0.01 to +0.10), n = 640 |
+
+No timing stratum is flagged (terciles -0.03, -0.01, -0.04, all intervals cover zero). The secondary check agrees
+with the standard run: no post-exposure rise on the deduplicated model either, and the estimate sits below the
+placebo. Missed exposure biases this toward zero, as in the main run. Exploratory and secondary; no H1-H5 verdict
+changes.
