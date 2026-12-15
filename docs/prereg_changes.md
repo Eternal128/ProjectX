@@ -474,3 +474,15 @@ passages are dated only in the standard run. Development split first; main read 
 logged. Reported as AGENTS.md's secondary check beside the standard run; because deduplication changed the whole
 data distribution it does not change any H1-H5 verdict, and the standard run's copy count stays the main dose
 measure.
+
+**Development split result (2026-12-15).** Scored on all 30 checkpoints (final accuracy 0.505, against 0.543 for
+standard 410M on the same passages). Tiers after the deduplicated dating: 203 confirmed, 18 set aside, 320 clean.
+Frozen event study, nothing changed:
+
+| Run | Registered, mean of k = 0..8 | Pre-trend | Placebo |
+| --- | --- | --- | --- |
+| 410M standard | -0.03 (-0.13 to +0.07), n = 173 | not flagged | +0.01 (-0.09 to +0.11), n = 160 |
+| 410M deduplicated | -0.01 (-0.10 to +0.09), n = 164 | -0.04 (-0.15 to +0.08), not flagged | +0.06 (-0.06 to +0.17), n = 160 |
+
+Both intervals cover zero and no timing stratum is flagged. The code is now fixed for the main split, which is
+read only after its scoring finishes.
