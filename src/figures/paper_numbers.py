@@ -522,7 +522,7 @@ def correction_atoms(split: str, ev: dict, au: dict) -> dict:
 
 def model_atoms(split: str, model: str = "pythia-1.4b", tag: str = "B14") -> dict:
     """The second model size (docs/prereg_changes.md, 2026-12-10 and 2026-12-12): the frozen event study rerun
-    unchanged on another standard Pythia model with the same passages, read dates and checkpoints. Exploratory."""
+    unchanged on another Pythia model (1.4B; or 410M-deduped with its own read dates, 2026-12-15). Exploratory."""
     a = {}
     out = REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"]
     for name, variant in (("", ""), ("_PLAC", "_placebo"), ("_CORR", "_corrected")):
@@ -594,6 +594,7 @@ def atoms(ev: dict, ir: dict, h1: dict, au: dict, te: dict, split: str) -> dict:
                      ATT2=f"{1 / (1 - 2 * e[0] / au['n']):.2f}")
     a.update(correction_atoms(split, ev, au))
     a.update(model_atoms(split))
+    a.update(model_atoms(split, "pythia-410m-deduped", "DD"))
     if ev:
         m = pd.read_parquet(REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"] / split / "matches.parquet")
         df = pd.read_parquet(REPO_ROOT / f"data/evals/lambada_{split}.parquet", columns=["item_id", "t0", "step"])

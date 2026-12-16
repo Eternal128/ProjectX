@@ -293,5 +293,15 @@
   "A_B14_CORR_DID_CI": "\u22120.00 to +0.08",
   "A_B14_CORR_N": "868",
   "A_B14_CORR_PRE": "+0.02, \u22120.03 to +0.06",
-  "A_B14_ACC": "59.9%"
+  "A_B14_ACC": "59.9%",
+  "A_DD_DID": "\u22120.03",
+  "A_DD_DID_CI": "\u22120.08 to +0.02",
+  "A_DD_N": "669",
+  "A_DD_PRE": "\u22120.03, \u22120.07 to +0.02",
+  "A_DD_PRE_FLAGGED": "0",
+  "A_DD_PLAC_DID": "+0.05",
+  "A_DD_PLAC_DID_CI": "\u22120.01 to +0.10",
+  "A_DD_PLAC_N": "640",
+  "A_DD_PLAC_PRE": "+0.01, \u22120.04 to +0.07",
+  "A_DD_ACC": "50.0%"
 }
