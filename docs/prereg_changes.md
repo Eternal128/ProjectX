@@ -513,3 +513,15 @@ can run. It costs about 10 CPU hours across both splits.
 deduplicated date, and the frozen event study runs unchanged, as registered and with the placebo. No corrected or
 near-copy groups. Development split first; main read only after the dev numbers are logged. Reported beside the
 other three models as exploratory; it does not change any H1-H5 verdict.
+
+**Development split result (2026-12-17).** Scored on all 30 checkpoints in 2.4 hours (final accuracy 0.634,
+against 0.621 for standard 1.4B on the same passages). Tiers as for 410M-deduped: 203 confirmed, 18 set aside,
+320 clean. Frozen event study, nothing changed:
+
+| Run | Registered, mean of k = 0..8 | Pre-trend | Placebo |
+| --- | --- | --- | --- |
+| 1.4B standard | +0.05 (-0.03 to +0.14), n = 173 | not flagged | +0.04 (-0.03 to +0.12), n = 160 |
+| 1.4B deduplicated | +0.00 (-0.09 to +0.09), n = 164 | -0.03 (-0.12 to +0.06), not flagged | +0.07 (-0.02 to +0.17), n = 160 |
+
+The interval covers zero, the estimate is below the placebo, and no timing stratum is flagged. The code is now
+fixed for the main split, which is read only after its scoring finishes.
