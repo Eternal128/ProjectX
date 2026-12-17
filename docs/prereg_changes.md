@@ -499,3 +499,17 @@ No timing stratum is flagged (terciles -0.03, -0.01, -0.04, all intervals cover 
 with the standard run: no post-exposure rise on the deduplicated model either, and the estimate sits below the
 placebo. Missed exposure biases this toward zero, as in the main run. Exploratory and secondary; no H1-H5 verdict
 changes.
+
+## 2026-12-17: deduplicated run at the second size, Pythia 1.4B-deduped (exploratory, fixed before any score exists)
+
+**Why.** AGENTS.md lists the `-deduped` version of every model size. 410M-deduped is done (2026-12-15) and
+1.4B fits in memory (2.8B does not, 2026-12-14), so 1.4B-deduped is the last deduplicated model this machine
+can run. It costs about 10 CPU hours across both splits.
+
+**What, all fixed now.** Exactly the 410M-deduped procedure of 2026-12-15, with only the model changed:
+`evals.score_cpu --model EleutherAI/pythia-1.4b-deduped` on the same passages and the same 30 checkpoints;
+`event_study.assemble --model pythia-1.4b-deduped` takes read dates and copy counts from the deduplicated dating
+(both deduplicated models read the same data in the same order), sets aside confirmed passages with no verified
+deduplicated date, and the frozen event study runs unchanged, as registered and with the placebo. No corrected or
+near-copy groups. Development split first; main read only after the dev numbers are logged. Reported beside the
+other three models as exploratory; it does not change any H1-H5 verdict.
