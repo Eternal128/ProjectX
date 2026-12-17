@@ -276,6 +276,8 @@ transfer.
 <tr><td>Pythia 1.4B, placebo read dates<sup>†</sup></td><td class="num">{{A_B14_PLAC_DID}}</td><td class="num">{{A_B14_PLAC_DID_CI}}</td><td class="num">{{A_B14_PLAC_N}}</td></tr>
 <tr><td>Pythia 410M on deduplicated data, its own read dates<sup>†</sup></td><td class="num">{{A_DD_DID}}</td><td class="num">{{A_DD_DID_CI}}</td><td class="num">{{A_DD_N}}</td></tr>
 <tr><td>Pythia 410M on deduplicated data, placebo read dates<sup>†</sup></td><td class="num">{{A_DD_PLAC_DID}}</td><td class="num">{{A_DD_PLAC_DID_CI}}</td><td class="num">{{A_DD_PLAC_N}}</td></tr>
+<tr><td>Pythia 1.4B on deduplicated data, its own read dates<sup>†</sup></td><td class="num">{{A_DD14_DID}}</td><td class="num">{{A_DD14_DID_CI}}</td><td class="num">{{A_DD14_N}}</td></tr>
+<tr><td>Pythia 1.4B on deduplicated data, placebo read dates<sup>†</sup></td><td class="num">{{A_DD14_PLAC_DID}}</td><td class="num">{{A_DD14_PLAC_DID_CI}}</td><td class="num">{{A_DD14_PLAC_N}}</td></tr>
 <tr><td>Positive control: copied 13-word window<sup>†</sup></td><td class="num">{{A_SPAN_DID}}</td><td class="num">{{A_SPAN_CI}}</td><td class="num">{{A_SPAN_N}}</td></tr>
 <tr><td>IRT 1 copy, development split</td><td class="num">{{A_DEV_E1}}</td><td class="num">{{A_DEV_E1_CI}}</td><td class="num">—</td></tr>
 <tr><td>IRT, one shared exposure effect, real dates<sup>†</sup></td><td class="num">{{A_PLI_REAL}}</td><td class="num">{{A_PLI_REAL_CI}}</td><td class="num">{{A_N_IRT}}</td></tr>
@@ -324,9 +326,14 @@ repeated documents and reads its data in a different order. Its read dates there
 dating of the same passages in that run's order; a passage read in the standard run but with no verified read
 in the deduplicated run is set aside rather than used as a control. On this model (final accuracy
 {{A_DD_ACC}}) the frozen event study gives {{A_DD_DID}} nats ({{A_DD_DID_CI}}, n = {{A_DD_N}}; pre-trend
-{{A_DD_PRE}}, no timing stratum flagged), below its own placebo ({{A_DD_PLAC_DID}}, {{A_DD_PLAC_DID_CI}}). The
-plan names this run as a secondary check on dose only, because deduplication changed the whole data
-distribution and not just the number of copies; it agrees with the standard run.
+{{A_DD_PRE}}, no timing stratum flagged), below its own placebo ({{A_DD_PLAC_DID}}, {{A_DD_PLAC_DID_CI}}).
+Pythia 1.4B on the same deduplicated data (final accuracy {{A_DD14_ACC}}) gives {{A_DD14_DID}} nats
+({{A_DD14_DID_CI}}, n = {{A_DD14_N}}; pre-trend {{A_DD14_PRE}}, no stratum flagged). Its interval narrowly
+excludes zero, but its placebo with fake read dates gives {{A_DD14_PLAC_DID}} ({{A_DD14_PLAC_DID_CI}}), so the
+excess over the placebo is about 0.02 nats, and it is one of many exploratory estimates with no correction for
+multiplicity; we report it and do not read it as an exposure effect. The plan names the deduplicated runs as a
+secondary check on dose only, because deduplication changed the whole data distribution and not just the
+number of copies. In none of the four models does the estimate lie above its placebo's interval.
 
 **IRT specification check.** The small negative one-copy estimate in the frozen model is secondary to
 the event study and not robust: the development split gives {{A_DEV_E1}} ({{A_DEV_E1_CI}}), and the simplest exposure model, with one shared exposure effect, gives {{A_PLI_REAL}} ({{A_PLI_REAL_CI}}) on the real read
@@ -362,7 +369,7 @@ passage points to, so a model that can read the passage gains little from having
 The null is consistent with controlled studies that find gains when test items are inserted repeatedly
 (Magar & Schwartz, 2022; Jiang et al., 2024): what matters is the dose, and here the dose is low.
 
-**Limitations and next steps.** The registered causal claim covers one model (Pythia 410M; exploratory reruns on 1.4B and on 410M trained on deduplicated data agree, Table 3), one benchmark (LAMBADA, the only
+**Limitations and next steps.** The registered causal claim covers one model (Pythia 410M; exploratory reruns on 1.4B and on both sizes trained on deduplicated data show no lift beyond their placebos, Table 3), one benchmark (LAMBADA, the only
 one with enough overlap) and low doses (1 to 3 copies for most passages), and it concerns *lasting* lift: a bump shorter than
 our checkpoint spacing (median {{A_GAP}} steps, IQR {{A_GAP_IQR}}) would not be seen. Two measurement
 limits apply:
@@ -491,9 +498,9 @@ planned, logged before any of its scores existed, and is also exploratory: (10) 
 unchanged on Pythia 1.4B, with the same passages, read dates and checkpoints, development split first
 (`evals.score_cpu --model EleutherAI/pythia-1.4b`, `event_study.run --model pythia-1.4b`). The secondary
 check on the deduplicated run, named in the plan from the start, had its method logged before any of its scores
-existed: (11) the frozen event study rerun unchanged on Pythia 410M-deduped, with read dates and copy counts from
+existed: (11) the frozen event study rerun unchanged on Pythia 410M-deduped and then 1.4B-deduped, with read dates and copy counts from
 the deduplicated run's own order, passages with no verified deduplicated read set aside, development split first
-(`event_study.assemble --model pythia-410m-deduped`, `event_study.run --model pythia-410m-deduped`).
+(`event_study.assemble --model pythia-410m-deduped`, `event_study.run --model pythia-410m-deduped`, and the same with `pythia-1.4b-deduped`).
 
 ## Checks on Simulated Data {.unnumbered}
 
@@ -516,8 +523,8 @@ validation sample 20261202.
 
 **Compute.** Everything ran on one 4-core CPU machine with 16 GB of memory and no GPU. Scoring 30
 checkpoints took 2.7 hours of wall-clock time on the main split and 0.8 hours on the development split
-(scoring logs); Pythia 1.4B took 10.9 hours across both splits and the newly found passages, and Pythia 410M-deduped 3.6 hours across both splits. The rebuilt training-order maps take 8.2 GB of disk. **Assets and licences.** Pythia 410M, 410M-deduped and
-1.4B and their code (Apache 2.0); the Pile (custom terms on its Hugging Face card), read through infini-gram's
+(scoring logs); Pythia 1.4B took 10.9 hours across both splits and the newly found passages, Pythia 410M-deduped 3.6 hours and Pythia 1.4B-deduped 12.8 hours across both splits. The rebuilt training-order maps take 8.2 GB of disk. **Assets and licences.** Pythia 410M and 1.4B, standard
+and deduplicated, and their code (Apache 2.0); the Pile (custom terms on its Hugging Face card), read through infini-gram's
 public API and EleutherAI's pre-shuffled token files; LAMBADA (EleutherAI's copy, MIT), SciQ (CC BY-NC 3.0),
 ARC (CC BY-SA 4.0), TriviaQA (Apache 2.0); PIQA's source states no licence. We release code, configurations
 and per-passage records, no model or new dataset. **Human subjects and language models.** Hand validation

@@ -42,6 +42,11 @@ def f2(v):
     return f"{v:+.2f}".replace("-", "−")
 
 
+def fci(v):
+    """Interval endpoint: two decimals, or three where two would round a nonzero value to zero."""
+    return f"{v:+.3f}".replace("-", "−") if 0 < abs(v) < 0.005 else f2(v)
+
+
 def event_numbers(split: str) -> dict:
     cfg = load_config("configs/event_study.yaml")
     out = REPO_ROOT / cfg["output_dir"] / split
@@ -529,7 +534,7 @@ def model_atoms(split: str, model: str = "pythia-1.4b", tag: str = "B14") -> dic
         v = post_effect(split, variant, model)
         if not v:
             continue
-        a.update({f"{tag}{name}_DID": f2(v[0]), f"{tag}{name}_DID_CI": f"{f2(v[1])} to {f2(v[2])}",
+        a.update({f"{tag}{name}_DID": f2(v[0]), f"{tag}{name}_DID_CI": f"{fci(v[1])} to {fci(v[2])}",
                   f"{tag}{name}_N": f"{v[3]:,}"})
         pre = pd.read_parquet(out / f"{split}_{model}{variant}" / "pretrend.parquet").set_index("stratum")
         a[f"{tag}{name}_PRE"] = (f"{f2(pre.loc['all', 'pretrend'])}, {f2(pre.loc['all', 'pretrend_ci_low'])} to "
@@ -595,6 +600,7 @@ def atoms(ev: dict, ir: dict, h1: dict, au: dict, te: dict, split: str) -> dict:
     a.update(correction_atoms(split, ev, au))
     a.update(model_atoms(split))
     a.update(model_atoms(split, "pythia-410m-deduped", "DD"))
+    a.update(model_atoms(split, "pythia-1.4b-deduped", "DD14"))
     if ev:
         m = pd.read_parquet(REPO_ROOT / load_config("configs/event_study.yaml")["output_dir"] / split / "matches.parquet")
         df = pd.read_parquet(REPO_ROOT / f"data/evals/lambada_{split}.parquet", columns=["item_id", "t0", "step"])

@@ -514,7 +514,7 @@ deduplicated date, and the frozen event study runs unchanged, as registered and 
 near-copy groups. Development split first; main read only after the dev numbers are logged. Reported beside the
 other three models as exploratory; it does not change any H1-H5 verdict.
 
-**Development split result (2026-12-17).** Scored on all 30 checkpoints in 2.4 hours (final accuracy 0.634,
+**Development split result (2026-12-17).** Scored on all 30 checkpoints in 2.5 hours (final accuracy 0.634,
 against 0.621 for standard 1.4B on the same passages). Tiers as for 410M-deduped: 203 confirmed, 18 set aside,
 320 clean. Frozen event study, nothing changed:
 
@@ -525,3 +525,20 @@ against 0.621 for standard 1.4B on the same passages). Tiers as for 410M-deduped
 
 The interval covers zero, the estimate is below the placebo, and no timing stratum is flagged. The code is now
 fixed for the main split, which is read only after its scoring finishes.
+
+**Main split result (2026-12-17).** Scored on all 30 checkpoints with the code fixed on dev, in 10.3 hours (final
+accuracy 0.604, against 0.599 for standard 1.4B on the same passages). Frozen event study, nothing changed:
+
+| Run | Registered, mean of k = 0..8 | Pre-trend | Placebo |
+| --- | --- | --- | --- |
+| 1.4B standard | +0.03 (-0.01 to +0.08), n = 704 | not flagged (one stratum flagged) | +0.04 (-0.01 to +0.08), n = 640 |
+| 1.4B deduplicated | +0.05 (+0.002 to +0.09), n = 669 | -0.00 (-0.05 to +0.05), not flagged | +0.03 (-0.02 to +0.07), n = 640 |
+
+No timing stratum is flagged (terciles +0.00, -0.02, +0.01). The interval excludes zero, narrowly. Read with the
+rule used for the 1.4B near-copy check (2026-12-12): this is one of many exploratory estimates with no
+multiplicity correction, and its own placebo gives +0.03 with fake read dates, so the excess over the placebo is
+about +0.02 nats and the two intervals overlap almost entirely. It is reported as it is, the second exploratory
+estimate whose interval excludes zero (after the 1.4B check dropping near copies), and not read as an exposure
+effect. Across the four models the estimates are
+-0.04 and -0.03 (410M, standard and deduplicated) and +0.03 and +0.05 (1.4B), each beside a placebo of +0.03 to
++0.05. No H1-H5 verdict changes.
